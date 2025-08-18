@@ -43,7 +43,7 @@ export class AuthService {
     );
 
     if (!user.refresh_token) {
-      const refreshToken = this.signRefreshToken(user.id);
+      const refreshToken = await this.signRefreshToken(user.id);
       return {
         data: {
           user: { id: user.id, email: user.email, name: user.name },
@@ -60,23 +60,18 @@ export class AuthService {
         secret: this.config.get('JWT_SECRET'),
       });
 
-      const refreshToken = await this.jwt.signAsync(
-        { id: user.id },
-        { secret: this.config.get('JWT_SECRET'), expiresIn: '7d' },
-      );
-
       return {
         data: {
           user: { id: user.id, email: user.email, name: user.name },
           jwt: {
             accessToken,
-            refreshToken,
+            refreshToken: user.refresh_token,
           },
         },
       };
     } catch (err) {
       if (err instanceof TokenExpiredError) {
-        const refreshToken = this.signRefreshToken(user.id);
+        const refreshToken = await this.signRefreshToken(user.id);
 
         return {
           data: {
@@ -146,6 +141,29 @@ export class AuthService {
 
     if (!user) {
       throw new NotFoundException('User not found');
+    }
+
+    if (!user.refresh_token) {
+      throw new ConflictException(
+        'Refresh token is missing. Sign in to create a new refresh token',
+      );
+    }
+
+    try {
+      const jwt = await this.jwt.verifyAsync(user.refresh_token, {
+        secret: this.config.get('JWT_SECRET'),
+      });
+
+      const accessToken = await this.jwt.signAsync(
+        { id: user.id },
+        { secret: this.config.get('JWT_SECRET'), expiresIn: '1h' },
+      );
+    } catch (err) {
+      if (err instanceof TokenExpiredError) {
+        throw new UnauthorizedException(
+          'Refresh token expired. Sign in to create a new refresh token',
+        );
+      }
     }
   }
 
