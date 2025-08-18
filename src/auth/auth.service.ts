@@ -4,6 +4,8 @@ import { SignUpDTO } from './dto/sign-up.dto';
 import argon2 from 'argon2';
 import { NodemailerService } from 'src/nodemailer/nodemailer.service';
 import { ConfigService } from '@nestjs/config';
+import { SignInDTO } from './dto/sign-in.dto';
+import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class AuthService {
@@ -11,9 +13,35 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly mail: NodemailerService,
     private readonly config: ConfigService,
+    private readonly jwt: JwtService,
   ) {}
 
-  async signIn() {}
+  async signIn(dto: SignInDTO) {
+    const user = await this.prisma.user.findUnique({
+      where: {
+        email: dto.email,
+      },
+    });
+
+    if (!user) {
+      throw new ConflictException('Invalid email and/or password');
+    }
+
+    const match = argon2.verify(user.password, dto.password);
+    if (!match) {
+      throw new ConflictException('Invalid email and/or password');
+    }
+
+    // Sign a JWT and send it back to user
+    const jwt = await this.jwt.signAsync({ id: user.id });
+
+    return {
+      data: {
+        user,
+        jwt,
+      },
+    };
+  }
 
   // TODO: Add Email Verification
   async signUp(dto: SignUpDTO) {

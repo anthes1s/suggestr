@@ -1,4 +1,10 @@
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  IsStrongPassword,
+} from 'class-validator';
+import { DEFAULT_PASSWORD_MIN_LENGTH } from '../constants/strong-password.const';
 
 export class SignUpDTO {
   @IsNotEmpty()
@@ -10,6 +16,8 @@ export class SignUpDTO {
   email: string;
 
   @IsNotEmpty()
-  @IsString()
+  @IsStrongPassword({
+    minLength: DEFAULT_PASSWORD_MIN_LENGTH,
+  })
   password: string;
 }
