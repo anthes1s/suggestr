@@ -1,7 +1,16 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { SignUpDTO } from './dto/sign-up.dto';
 import { SignInDTO } from './dto/sign-in.dto';
+import { AuthGuard } from './guards/auth.guard';
+import { Request as ExpressRequest } from 'express';
 
 // TODO: Add Google & Apple Authorization
 // TODO: Add /refresh endpoint to refresh access token
@@ -18,5 +27,11 @@ export class AuthController {
   @Post('/signin')
   async signIn(@Body() dto: SignInDTO) {
     return this.auth.signIn(dto);
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('/refresh')
+  async refresh(@Request() req: ExpressRequest) {
+    return this.auth.refresh(req.user.id);
   }
 }

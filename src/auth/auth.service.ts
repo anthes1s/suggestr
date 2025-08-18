@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -9,7 +10,7 @@ import * as argon2 from 'argon2';
 import { NodemailerService } from 'src/nodemailer/nodemailer.service';
 import { ConfigService } from '@nestjs/config';
 import { SignInDTO } from './dto/sign-in.dto';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, TokenExpiredError } from '@nestjs/jwt';
 
 @Injectable()
 export class AuthService {
@@ -31,22 +32,63 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email and/or password');
     }
 
-    const match = argon2.verify(user.password, dto.password);
+    const match = await argon2.verify(user.password, dto.password);
     if (!match) {
       throw new UnauthorizedException('Invalid email and/or password');
     }
 
-    const jwt = await this.jwt.signAsync(
+    const accessToken = await this.jwt.signAsync(
       { id: user.id },
-      { secret: this.config.get('JWT_SECRET') },
+      { secret: this.config.get('JWT_SECRET'), expiresIn: '1h' },
     );
 
-    return {
-      data: {
-        user: { id: user.id, email: user.email, name: user.name },
-        jwt,
-      },
-    };
+    if (!user.refresh_token) {
+      const refreshToken = this.signRefreshToken(user.id);
+      return {
+        data: {
+          user: { id: user.id, email: user.email, name: user.name },
+          jwt: {
+            accessToken,
+            refreshToken,
+          },
+        },
+      };
+    }
+
+    try {
+      const jwt = await this.jwt.verifyAsync(user.refresh_token, {
+        secret: this.config.get('JWT_SECRET'),
+      });
+
+      const refreshToken = await this.jwt.signAsync(
+        { id: user.id },
+        { secret: this.config.get('JWT_SECRET'), expiresIn: '7d' },
+      );
+
+      return {
+        data: {
+          user: { id: user.id, email: user.email, name: user.name },
+          jwt: {
+            accessToken,
+            refreshToken,
+          },
+        },
+      };
+    } catch (err) {
+      if (err instanceof TokenExpiredError) {
+        const refreshToken = this.signRefreshToken(user.id);
+
+        return {
+          data: {
+            user: { id: user.id, email: user.email, name: user.name },
+            jwt: {
+              accessToken,
+              refreshToken,
+            },
+          },
+        };
+      }
+    }
   }
 
   // TODO: Add Email Verification
@@ -93,5 +135,35 @@ export class AuthService {
     return {
       data: user,
     };
+  }
+
+  async refresh(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+  }
+
+  private async signRefreshToken(userId: string) {
+    const refreshToken = await this.jwt.signAsync(
+      { id: userId },
+      { secret: this.config.get('JWT_SECRET'), expiresIn: '7d' },
+    );
+
+    const updatedUser = await this.prisma.user.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        refresh_token: refreshToken,
+      },
+    });
+
+    return refreshToken;
   }
 }
