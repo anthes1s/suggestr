@@ -1,0 +1,8 @@
+# Dependencies
+/node_modules
+
+# Prisma artifacts
+/generated
+
+# Environmental Variables
+./.env

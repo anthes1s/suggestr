@@ -1,0 +1,27 @@
+services:
+  backend:
+    build:
+      context: .
+    command: sh -c "npx prisma db push && npm run start"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:p455w0rd@pgsql:5432/recommind
+    ports:
+      - "8080:8080"
+    depends_on:
+      - pgsql
+
+  pgsql:
+    image: postgres:alpine
+    restart: always
+    environment:
+      POSTGRES_DB: recommind
+      POSTGRES_PASSWORD: p455w0rd
+    volumes:
+      - pgsql:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+volumes:
+  pgsql:

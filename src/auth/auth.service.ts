@@ -1,7 +1,11 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SignUpDTO } from './dto/sign-up.dto';
-import argon2 from 'argon2';
+import * as argon2 from 'argon2';
 import { NodemailerService } from 'src/nodemailer/nodemailer.service';
 import { ConfigService } from '@nestjs/config';
 import { SignInDTO } from './dto/sign-in.dto';
@@ -24,20 +28,22 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new ConflictException('Invalid email and/or password');
+      throw new UnauthorizedException('Invalid email and/or password');
     }
 
     const match = argon2.verify(user.password, dto.password);
     if (!match) {
-      throw new ConflictException('Invalid email and/or password');
+      throw new UnauthorizedException('Invalid email and/or password');
     }
 
-    // Sign a JWT and send it back to user
-    const jwt = await this.jwt.signAsync({ id: user.id });
+    const jwt = await this.jwt.signAsync(
+      { id: user.id },
+      { secret: this.config.get('JWT_SECRET') },
+    );
 
     return {
       data: {
-        user,
+        user: { id: user.id, email: user.email, name: user.name },
         jwt,
       },
     };
@@ -77,6 +83,10 @@ export class AuthService {
         name: dto.name,
         email: dto.email,
         password: hash,
+      },
+      select: {
+        name: true,
+        email: true,
       },
     });
 
