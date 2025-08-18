@@ -158,6 +158,12 @@ export class AuthService {
         { id: user.id },
         { secret: this.config.get('JWT_SECRET'), expiresIn: '1h' },
       );
+
+      return {
+        data: {
+          accessToken,
+        },
+      };
     } catch (err) {
       if (err instanceof TokenExpiredError) {
         throw new UnauthorizedException(
