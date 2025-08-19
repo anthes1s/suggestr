@@ -13,7 +13,7 @@ import { AuthGuard } from './guards/auth.guard';
 import { Request as ExpressRequest } from 'express';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 
-// TODO: Add Google & Apple Authorization
+// TODO: Add Apple Authorization
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
