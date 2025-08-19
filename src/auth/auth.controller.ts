@@ -11,11 +11,23 @@ import { SignUpDTO } from './dto/sign-up.dto';
 import { SignInDTO } from './dto/sign-in.dto';
 import { AuthGuard } from './guards/auth.guard';
 import { Request as ExpressRequest } from 'express';
+import { GoogleAuthGuard } from './guards/google-auth.guard';
 
 // TODO: Add Google & Apple Authorization
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  @UseGuards(GoogleAuthGuard)
+  @Get('/google')
+  async google() {}
+
+  @UseGuards(GoogleAuthGuard)
+  @Get('/google/callback')
+  async googleCallback(@Request() req: ExpressRequest) {
+    // Return same response as signIn
+    return { msg: 'fuck you' };
+  }
 
   @Post('/signup')
   async signUp(@Body() dto: SignUpDTO) {

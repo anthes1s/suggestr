@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SignUpDTO } from './dto/sign-up.dto';
@@ -11,6 +12,7 @@ import { NodemailerService } from 'src/nodemailer/nodemailer.service';
 import { ConfigService } from '@nestjs/config';
 import { SignInDTO } from './dto/sign-in.dto';
 import { JwtService, TokenExpiredError } from '@nestjs/jwt';
+import { Profile } from 'passport-google-oauth20';
 
 @Injectable()
 export class AuthService {
@@ -21,6 +23,35 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
+  async googleSignIn(profile: Profile) {
+    const email = profile?.emails?.[0]?.value ?? profile._json?.email;
+    const name = `user${profile.id}`;
+
+    if (!email) {
+      throw new UnprocessableEntityException(
+        `Unable to process user${profile.id} google profile. Email is not set`,
+      );
+    }
+
+    const user = await this.prisma.user.upsert({
+      where: {
+        email,
+      },
+      update: {},
+      create: {
+        name,
+        email,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+      },
+    });
+
+    return user;
+  }
+
   async signIn(dto: SignInDTO) {
     const user = await this.prisma.user.findUnique({
       where: {
@@ -30,6 +61,12 @@ export class AuthService {
 
     if (!user) {
       throw new UnauthorizedException('Invalid email and/or password');
+    }
+
+    if (!user.password) {
+      throw new UnauthorizedException(
+        'Users password is not set. Maybe, try to sign in with Google/Apple?',
+      );
     }
 
     const match = await argon2.verify(user.password, dto.password);
@@ -88,29 +125,14 @@ export class AuthService {
 
   // TODO: Add Email Verification
   async signUp(dto: SignUpDTO) {
-    const userWithEmailExistsQuery = this.prisma.user.findUnique({
+    const userWithEmailExists = await this.prisma.user.findUnique({
       where: {
         email: dto.email,
       },
     });
 
-    const userWithNameExistsQuery = this.prisma.user.findUnique({
-      where: {
-        name: dto.name,
-      },
-    });
-
-    const [userWithEmailExists, userWithNameExists] = await Promise.all([
-      userWithEmailExistsQuery,
-      userWithNameExistsQuery,
-    ]);
-
     if (userWithEmailExists) {
       throw new ConflictException('User with such email already exists');
-    }
-
-    if (userWithNameExists) {
-      throw new ConflictException('User with such name already exists');
     }
 
     const hash = await argon2.hash(dto.password, { type: argon2.argon2id });
