@@ -15,7 +15,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(accessToken: string, refreshToken: string, profile: Profile) {
-    const user = this.auth.googleSignIn(profile);
+    const user = this.auth.googleValidation(profile);
     return user;
   }
 }

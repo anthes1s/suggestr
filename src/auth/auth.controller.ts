@@ -25,8 +25,7 @@ export class AuthController {
   @UseGuards(GoogleAuthGuard)
   @Get('/google/callback')
   async googleCallback(@Request() req: ExpressRequest) {
-    // Return same response as signIn
-    return { msg: 'fuck you' };
+    return this.auth.googleSignIn(req.user);
   }
 
   @Post('/signup')

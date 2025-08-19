@@ -13,6 +13,7 @@ import { ConfigService } from '@nestjs/config';
 import { SignInDTO } from './dto/sign-in.dto';
 import { JwtService, TokenExpiredError } from '@nestjs/jwt';
 import { Profile } from 'passport-google-oauth20';
+import { User } from 'generated/prisma';
 
 @Injectable()
 export class AuthService {
@@ -23,7 +24,57 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async googleSignIn(profile: Profile) {
+  async googleSignIn(user: User) {
+    const accessToken = await this.jwt.signAsync(
+      { id: user.id },
+      { secret: this.config.get('JWT_SECRET'), expiresIn: '1h' },
+    );
+
+    if (!user.refresh_token) {
+      const refreshToken = await this.signRefreshToken(user.id);
+      return {
+        data: {
+          user: { id: user.id, email: user.email, name: user.name },
+          jwt: {
+            accessToken,
+            refreshToken,
+          },
+        },
+      };
+    }
+
+    try {
+      const jwt = await this.jwt.verifyAsync(user.refresh_token, {
+        secret: this.config.get('JWT_SECRET'),
+      });
+
+      return {
+        data: {
+          user: { id: user.id, email: user.email, name: user.name },
+          jwt: {
+            accessToken,
+            refreshToken: user.refresh_token,
+          },
+        },
+      };
+    } catch (err) {
+      if (err instanceof TokenExpiredError) {
+        const refreshToken = await this.signRefreshToken(user.id);
+
+        return {
+          data: {
+            user: { id: user.id, email: user.email, name: user.name },
+            jwt: {
+              accessToken,
+              refreshToken,
+            },
+          },
+        };
+      }
+    }
+  }
+
+  async googleValidation(profile: Profile) {
     const email = profile?.emails?.[0]?.value ?? profile._json?.email;
     const name = `user${profile.id}`;
 
@@ -46,6 +97,7 @@ export class AuthService {
         id: true,
         name: true,
         email: true,
+        refresh_token: true,
       },
     });
 
