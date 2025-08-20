@@ -7,6 +7,7 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql://postgres:p455w0rd@pgsql:5432/recommind
+      REDIS_URL: redis://:p455w0rd@redis:6379
     ports:
       - "8080:8080"
     depends_on:
@@ -22,6 +23,13 @@ services:
       - pgsql:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+
+  redis:
+    image: redis:alpine
+    restart: always
+    command: ["redis-server", "--requirepass", "p455w0rd"]
+    ports:
+      - "6379:6379"
 
 volumes:
   pgsql:
