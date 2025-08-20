@@ -119,7 +119,6 @@ export class AuthService {
     }
 
     if (!user.isEmailVerified) {
-      // If code expired, generate a new one and send it to user
       const code = await this.redis.client.GET(
         `verification_code/${user.email}`,
       );
