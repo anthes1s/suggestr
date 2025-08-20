@@ -1,3 +1,4 @@
+import * as crypto from 'crypto';
 import {
   ConflictException,
   Injectable,
@@ -14,6 +15,8 @@ import { SignInDTO } from './dto/sign-in.dto';
 import { JwtService, TokenExpiredError } from '@nestjs/jwt';
 import { Profile } from 'passport-google-oauth20';
 import { User } from 'generated/prisma';
+import { RedisService } from 'src/redis/redis.service';
+import { VerifyEmailDTO } from './dto/verify-email.dto';
 
 @Injectable()
 export class AuthService {
@@ -22,6 +25,7 @@ export class AuthService {
     private readonly mail: NodemailerService,
     private readonly config: ConfigService,
     private readonly jwt: JwtService,
+    private readonly redis: RedisService,
   ) {}
 
   async googleSignIn(user: User) {
@@ -92,11 +96,10 @@ export class AuthService {
       create: {
         name,
         email,
+        isEmailVerified: true,
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
+      omit: {
+        password: true,
         refresh_token: true,
       },
     });
@@ -113,6 +116,22 @@ export class AuthService {
 
     if (!user) {
       throw new UnauthorizedException('Invalid email and/or password');
+    }
+
+    if (!user.isEmailVerified) {
+      // If code expired, generate a new one and send it to user
+      const code = await this.redis.client.GET(
+        `verification_code/${user.email}`,
+      );
+      if (code) {
+        throw new UnauthorizedException('Email not verified');
+      }
+
+      this.sendEmailWithVerificationCode(user.email);
+
+      throw new UnauthorizedException(
+        'Verification code was expired and email was not verified. We have send you verification email again.',
+      );
     }
 
     if (!user.password) {
@@ -175,7 +194,6 @@ export class AuthService {
     }
   }
 
-  // TODO: Add Email Verification
   async signUp(dto: SignUpDTO) {
     const userWithEmailExists = await this.prisma.user.findUnique({
       where: {
@@ -195,11 +213,13 @@ export class AuthService {
         email: dto.email,
         password: hash,
       },
-      select: {
-        name: true,
-        email: true,
+      omit: {
+        password: true,
+        refresh_token: true,
       },
     });
+
+    this.sendEmailWithVerificationCode(dto.email);
 
     return {
       data: user,
@@ -247,6 +267,45 @@ export class AuthService {
     }
   }
 
+  async verifyEmail(dto: VerifyEmailDTO) {
+    const user = await this.prisma.user.findUnique({
+      where: {
+        email: dto.email,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User with such email not found');
+    }
+
+    const code = await this.redis.client.GET(`verification_code/${dto.email}`);
+
+    if (!code) {
+      throw new ConflictException('Verification code expired');
+    }
+
+    if (code !== dto.code) {
+      throw new ConflictException(`Invalid verification code`);
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: {
+        email: dto.email,
+      },
+      data: {
+        isEmailVerified: true,
+      },
+      omit: {
+        password: true,
+        refresh_token: true,
+      },
+    });
+
+    return {
+      data: updatedUser,
+    };
+  }
+
   private async signRefreshToken(userId: string) {
     const refreshToken = await this.jwt.signAsync(
       { id: userId },
@@ -263,5 +322,26 @@ export class AuthService {
     });
 
     return refreshToken;
+  }
+
+  private async sendEmailWithVerificationCode(to: string) {
+    try {
+      const code = crypto.randomBytes(32).toString('base64url');
+      const verificationURL = `${this.config.get('FRONTEND_URL')}/auth/verify-email?email=${to}&code=${code}`;
+
+      await this.redis.client.SETEX(`verification_code/${to}`, 3600, code);
+
+      return this.mail.send({
+        from: this.config.get('SMTP_USER'),
+        to,
+        subject: 'Recommind - Email Verification',
+        html: `
+      Welcome to Recommind! Verify your email by clicking the button below!
+      <a href=${verificationURL}>Verify Email<a> 
+      `,
+      });
+    } catch (err) {
+      console.error(err);
+    }
   }
 }

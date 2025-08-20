@@ -6,6 +6,7 @@ services:
     env_file:
       - .env
     environment:
+      FRONTEND_URL: http://localhost:8080
       DATABASE_URL: postgresql://postgres:p455w0rd@pgsql:5432/recommind
       REDIS_URL: redis://:p455w0rd@redis:6379
     ports:

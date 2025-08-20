@@ -11,7 +11,8 @@ import * as nodemailer from 'nodemailer';
       useFactory: (config: ConfigService) => {
         const transporter = nodemailer.createTransport({
           host: config.get('SMTP_HOST'),
-          port: config.get('SMTP_PORT'),
+          port: Number(config.get('SMTP_PORT')),
+          secure: true,
           auth: {
             user: config.get('SMTP_USER'),
             pass: config.get('SMTP_PASSWORD'),

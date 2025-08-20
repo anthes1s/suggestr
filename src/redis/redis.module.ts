@@ -27,5 +27,6 @@ import { RedisService } from './redis.service';
     },
   ],
   imports: [ConfigModule],
+  exports: [RedisService],
 })
 export class RedisModule {}

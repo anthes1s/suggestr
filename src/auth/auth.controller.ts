@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Post,
+  Query,
   Request,
   UseGuards,
 } from '@nestjs/common';
@@ -12,6 +13,7 @@ import { SignInDTO } from './dto/sign-in.dto';
 import { AuthGuard } from './guards/auth.guard';
 import { Request as ExpressRequest } from 'express';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
+import { VerifyEmailDTO } from './dto/verify-email.dto';
 
 // TODO: Add Apple Authorization
 @Controller('auth')
@@ -42,5 +44,10 @@ export class AuthController {
   @Get('/refresh')
   async refresh(@Request() req: ExpressRequest) {
     return this.auth.refresh(req.user.id);
+  }
+
+  @Get('/verify-email')
+  async verifyEmail(@Query() dto: VerifyEmailDTO) {
+    return this.auth.verifyEmail(dto);
   }
 }
