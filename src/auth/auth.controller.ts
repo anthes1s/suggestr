@@ -15,7 +15,6 @@ import { Request as ExpressRequest } from 'express';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { VerifyEmailDTO } from './dto/verify-email.dto';
 
-// TODO: Add Apple Authorization
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
