@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Post,
   Query,
   Request,
@@ -34,6 +35,7 @@ export class AuthController {
     return this.auth.signUp(dto);
   }
 
+  @HttpCode(200)
   @Post('/signin')
   async signIn(@Body() dto: SignInDTO) {
     return this.auth.signIn(dto);

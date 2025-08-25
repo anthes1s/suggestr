@@ -206,11 +206,14 @@ export class AuthService {
 
     const hash = await argon2.hash(dto.password, { type: argon2.argon2id });
 
+    const environment = this.config.get('NODE_ENV');
+
     const user = await this.prisma.user.create({
       data: {
         name: dto.name,
         email: dto.email,
         password: hash,
+        isEmailVerified: environment === 'prod' ? false : true,
       },
       omit: {
         password: true,
@@ -218,7 +221,9 @@ export class AuthService {
       },
     });
 
-    this.sendEmailWithVerificationCode(dto.email);
+    if (environment === 'prod') {
+      this.sendEmailWithVerificationCode(dto.email);
+    }
 
     return {
       data: user,

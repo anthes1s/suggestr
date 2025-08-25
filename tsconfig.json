@@ -20,6 +20,8 @@
     "forceConsistentCasingInFileNames": true,
     "noImplicitAny": false,
     "strictBindCallApply": false,
-    "noFallthroughCasesInSwitch": false
+    "esModuleInterop": true,
+    "noFallthroughCasesInSwitch": false,
+    "allowJs": true
   }
 }
