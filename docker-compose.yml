@@ -4,11 +4,27 @@ services:
     build:
       context: .
       dockerfile: ./cmd/main/Dockerfile
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://admin:suggestr@postgres:5432/suggestr
+    depends_on:
+      - postgres
     env_file:
       - .env
-    restart: always
     ports:
       - "8080:8080"
+    networks:
+      - suggestr-net
+
+  postgres:
+    container_name: postgres
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: suggestr
+      POSTGRES_USER: admin
+      POSTGRES_DB: suggestr
+    ports:
+      - "5432:5432"
     networks:
       - suggestr-net
 
