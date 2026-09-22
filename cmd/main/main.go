@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"github.com/anthes1s/suggestr/internal/auth"
 	"github.com/anthes1s/suggestr/internal/server"
 )
 
@@ -17,7 +18,12 @@ func main() {
 		log.Fatalf("failed to initialize server: %v", err)
 	}
 
-	if err := server.RegisterRouters(); err != nil {
+	auth, err := auth.New(server.RootGroup)
+	if err != nil {
+		log.Fatalf("failed to initialize auth router: %v", err)
+	}
+
+	if err := server.RegisterRouters(auth); err != nil {
 		log.Fatalf("failed to register routers: %v", err)
 	}
 
