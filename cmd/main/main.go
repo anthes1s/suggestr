@@ -2,14 +2,21 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/anthes1s/suggestr/internal/auth"
+	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/internal/server"
+)
+
+var (
+	PORT         = os.Getenv("PORT")
+	DATABASE_URL = os.Getenv("DATABASE_URL")
 )
 
 func main() {
 	config := &server.ServerConfig{
-		Port: 8080,
+		Port: PORT,
 		CORS: nil,
 	}
 
@@ -18,13 +25,28 @@ func main() {
 		log.Fatalf("failed to initialize server: %v", err)
 	}
 
-	auth, err := auth.New(server.RootGroup)
+	db, err := database.New(&database.DatabaseConfig{
+		URL: os.Getenv("DATABASE_URL"),
+	})
+	if err != nil {
+		if DATABASE_URL == "" {
+			log.Fatalf("failed to initialize database: DATABASE_URL is missing")
+		}
+
+		log.Fatalf("failed to initialize database: %v", err)
+	}
+
+	auth, err := auth.New(server.RootGroup, db)
 	if err != nil {
 		log.Fatalf("failed to initialize auth router: %v", err)
 	}
 
 	if err := server.RegisterRouters(auth); err != nil {
 		log.Fatalf("failed to register routers: %v", err)
+	}
+
+	if err := db.RunMigrations(); err != nil {
+		log.Fatalf("failed to run migrations: %v", err)
 	}
 
 	if err := server.Run(); err != nil {

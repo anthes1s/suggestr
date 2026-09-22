@@ -3,6 +3,7 @@ package auth
 import (
 	"fmt"
 
+	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/gin-gonic/gin"
 )
 
@@ -13,10 +14,10 @@ type AuthRouter struct {
 	Repository *AuthRepository
 }
 
-func New(s *gin.RouterGroup) (*AuthRouter, error) {
+func New(s *gin.RouterGroup, db *database.Database) (*AuthRouter, error) {
 	auth := s.Group("/auth")
 
-	repository, err := newRepository()
+	repository, err := newRepository(db)
 	if err != nil {
 		return nil, fmt.Errorf("error occurred when initializing AuthRepository: %w", err)
 	}

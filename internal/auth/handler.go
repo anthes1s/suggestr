@@ -17,5 +17,9 @@ func newHandler(as *AuthService) (*AuthHandler, error) {
 }
 
 func (ah *AuthHandler) SignIn(ctx *gin.Context) {
-	ctx.JSON(http.StatusOK, gin.H{})
+	ctx.JSON(http.StatusNotImplemented, gin.H{})
+}
+
+func (ah *AuthHandler) SignUp(ctx *gin.Context) {
+	ctx.JSON(http.StatusNotImplemented, gin.H{})
 }

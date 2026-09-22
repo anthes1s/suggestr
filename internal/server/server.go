@@ -19,7 +19,7 @@ type Router interface {
 }
 
 type ServerConfig struct {
-	Port int
+	Port string
 	CORS *cors.Config
 }
 
