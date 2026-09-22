@@ -14,25 +14,25 @@ type AuthRouter struct {
 }
 
 func New(s *gin.RouterGroup) (*AuthRouter, error) {
-	videos := s.Group("/videos")
+	auth := s.Group("/auth")
 
 	repository, err := newRepository()
 	if err != nil {
-		return nil, fmt.Errorf("error occurred when initializing VideosRepository: %w", err)
+		return nil, fmt.Errorf("error occurred when initializing AuthRepository: %w", err)
 	}
 
 	service, err := newService()
 	if err != nil {
-		return nil, fmt.Errorf("error occurred when initializing VideosService: %w", err)
+		return nil, fmt.Errorf("error occurred when initializing AuthService: %w", err)
 	}
 
 	handler, err := newHandler(service)
 	if err != nil {
-		return nil, fmt.Errorf("error occurred when initializing VideosRouter: %w", err)
+		return nil, fmt.Errorf("error occurred when initializing AuthHandler: %w", err)
 	}
 
 	return &AuthRouter{
-		Group:      videos,
+		Group:      auth,
 		Repository: repository,
 		Handler:    handler,
 		Service:    service,
@@ -40,5 +40,6 @@ func New(s *gin.RouterGroup) (*AuthRouter, error) {
 }
 
 func (vr *AuthRouter) Register() error {
+	vr.Group.POST("", vr.Handler.SignIn)
 	return nil
 }
