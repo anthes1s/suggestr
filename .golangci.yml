@@ -1,0 +1,69 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - ineffassign
+    - unused
+    - gosec
+    - bodyclose
+    - sqlclosecheck
+    - rowserrcheck
+    - noctx
+    - contextcheck
+
+    - revive
+    - unconvert
+    - gocritic
+
+    - gocyclo
+    - funlen
+    - dupl
+
+    - prealloc
+    - misspell
+
+  settings:
+    revive:
+      rules:
+        - name: var-naming
+          disabled: false
+        - name: exported
+          disabled: true
+        - name: indent-error-flow
+          disabled: false
+    gocyclo:
+      min-complexity: 15
+    funlen:
+      lines: 80
+      statements: 50
+    dupl:
+      threshold: 100
+    govet:
+      disable:
+        - fieldalignment
+      enable-all: true
+
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - dupl
+          - funlen
+          - gocyclo
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+    - gofumpt
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/anthes1s/suggestr
+
+run:
+  timeout: 5m
