@@ -6,6 +6,7 @@ import (
 
 	"github.com/anthes1s/suggestr/internal/auth"
 	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/internal/hasher"
 	"github.com/anthes1s/suggestr/internal/server"
 )
 
@@ -36,7 +37,12 @@ func main() {
 		log.Fatalf("failed to initialize database: %v", err)
 	}
 
-	auth, err := auth.New(server.RootGroup, db)
+	hasher, err := hasher.New(nil)
+	if err != nil {
+		log.Fatalf("failed to initialize hasher: %v", err)
+	}
+
+	auth, err := auth.New(server.RootGroup, db, hasher)
 	if err != nil {
 		log.Fatalf("failed to initialize auth router: %v", err)
 	}

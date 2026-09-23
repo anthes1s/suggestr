@@ -3,36 +3,38 @@ package auth
 import (
 	"fmt"
 
-	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/gin-gonic/gin"
+
+	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/internal/hasher"
 )
 
-type AuthRouter struct {
+type Router struct {
 	Group      *gin.RouterGroup
-	Handler    *AuthHandler
-	Service    *AuthService
-	Repository *AuthRepository
+	Handler    *Handler
+	Service    *Service
+	Repository *Repository
 }
 
-func New(s *gin.RouterGroup, db *database.Database) (*AuthRouter, error) {
+func New(s *gin.RouterGroup, db *database.Database, hasher *hasher.Hasher) (*Router, error) {
 	auth := s.Group("/auth")
 
 	repository, err := newRepository(db)
 	if err != nil {
-		return nil, fmt.Errorf("error occurred when initializing AuthRepository: %w", err)
+		return nil, fmt.Errorf("error occurred when initializing auth Repository: %w", err)
 	}
 
-	service, err := newService()
+	service, err := newService(repository, hasher)
 	if err != nil {
-		return nil, fmt.Errorf("error occurred when initializing AuthService: %w", err)
+		return nil, fmt.Errorf("error occurred when initializing auth Service: %w", err)
 	}
 
 	handler, err := newHandler(service)
 	if err != nil {
-		return nil, fmt.Errorf("error occurred when initializing AuthHandler: %w", err)
+		return nil, fmt.Errorf("error occurred when initializing auth Handler: %w", err)
 	}
 
-	return &AuthRouter{
+	return &Router{
 		Group:      auth,
 		Repository: repository,
 		Handler:    handler,
@@ -40,7 +42,8 @@ func New(s *gin.RouterGroup, db *database.Database) (*AuthRouter, error) {
 	}, nil
 }
 
-func (vr *AuthRouter) Register() error {
-	vr.Group.POST("", vr.Handler.SignIn)
+func (vr *Router) Register() error {
+	vr.Group.POST("signin", vr.Handler.SignIn)
+	vr.Group.POST("signup", vr.Handler.SignUp)
 	return nil
 }

@@ -6,6 +6,7 @@ services:
       dockerfile: ./cmd/main/Dockerfile
     restart: always
     environment:
+      PORT: 8080
       DATABASE_URL: postgresql://admin:suggestr@postgres:5432/suggestr
     depends_on:
       - postgres
