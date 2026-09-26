@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
+	"log"
 	"math"
 	"strings"
 
@@ -13,7 +14,7 @@ import (
 
 const (
 	algorithm        = "argon2id"
-	pattern          = "argon2id$v=%d$m=%d$,t=%d,p=%d,$%s$%s"
+	pattern          = "$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s"
 	separator        = "$"
 	componentsLength = 6
 	defaultLength    = 32
@@ -111,6 +112,10 @@ func (h *Hasher) Verify(hash string, password string) (bool, error) {
 func (h *Hasher) parse(hash string) (*decodedHash, error) {
 	components := strings.Split(hash, separator)
 
+	for i, v := range components {
+		log.Printf("index: %v - value: %v\n", i, v)
+	}
+
 	if len(components) != componentsLength {
 		return nil, fmt.Errorf("invalid hash structure")
 	}
@@ -152,6 +157,7 @@ func (h *Hasher) parse(hash string) (*decodedHash, error) {
 		Time:      time,
 		Memory:    memory,
 		Length:    length,
+		Threads:   threads,
 		Version:   version,
 	}, nil
 }
