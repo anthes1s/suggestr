@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/anthes1s/suggestr/internal/cache"
 	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/internal/hasher"
 )
@@ -16,7 +17,7 @@ type Router struct {
 	Repository *Repository
 }
 
-func New(s *gin.RouterGroup, db *database.Database, hasher *hasher.Hasher) (*Router, error) {
+func New(s *gin.RouterGroup, db *database.Database, hasher *hasher.Hasher, cache *cache.Cache) (*Router, error) {
 	auth := s.Group("/auth")
 
 	repository, err := newRepository(db)
@@ -24,7 +25,7 @@ func New(s *gin.RouterGroup, db *database.Database, hasher *hasher.Hasher) (*Rou
 		return nil, fmt.Errorf("error occurred when initializing auth Repository: %w", err)
 	}
 
-	service, err := newService(repository, hasher)
+	service, err := newService(repository, hasher, cache)
 	if err != nil {
 		return nil, fmt.Errorf("error occurred when initializing auth Service: %w", err)
 	}

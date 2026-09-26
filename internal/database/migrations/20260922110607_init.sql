@@ -14,7 +14,7 @@ CREATE TABLE users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   name VARCHAR(64),
-  email VARCHAR(128),
+  email VARCHAR(128) UNIQUE,
   hash VARCHAR(1024),
 
   created_at TIMESTAMPTZ DEFAULT NOW(),

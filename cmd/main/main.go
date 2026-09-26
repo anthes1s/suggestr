@@ -3,21 +3,24 @@ package main
 import (
 	"log"
 	"os"
+	"time"
 
 	"github.com/anthes1s/suggestr/internal/auth"
+	"github.com/anthes1s/suggestr/internal/cache"
 	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/internal/hasher"
 	"github.com/anthes1s/suggestr/internal/server"
 )
 
 var (
-	PORT         = os.Getenv("PORT")
-	DATABASE_URL = os.Getenv("DATABASE_URL")
+	port        = os.Getenv("PORT")
+	databaseURL = os.Getenv("DATABASE_URL")
+	redisURL    = os.Getenv("REDIS_URL")
 )
 
 func main() {
 	config := &server.ServerConfig{
-		Port: PORT,
+		Port: port,
 		CORS: nil,
 	}
 
@@ -30,7 +33,7 @@ func main() {
 		URL: os.Getenv("DATABASE_URL"),
 	})
 	if err != nil {
-		if DATABASE_URL == "" {
+		if databaseURL == "" {
 			log.Fatalf("failed to initialize database: DATABASE_URL is missing")
 		}
 
@@ -42,7 +45,15 @@ func main() {
 		log.Fatalf("failed to initialize hasher: %v", err)
 	}
 
-	auth, err := auth.New(server.RootGroup, db, hasher)
+	cache, err := cache.New(&cache.Config{
+		URL: redisURL,
+		TTL: 5 * time.Minute,
+	})
+	if err != nil {
+		log.Fatalf("failed to initialize cache: %v", err)
+	}
+
+	auth, err := auth.New(server.RootGroup, db, hasher, cache)
 	if err != nil {
 		log.Fatalf("failed to initialize auth router: %v", err)
 	}
