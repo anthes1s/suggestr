@@ -5,7 +5,6 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"math"
 	"strings"
 
@@ -111,10 +110,6 @@ func (h *Hasher) Verify(hash string, password string) (bool, error) {
 
 func (h *Hasher) parse(hash string) (*decodedHash, error) {
 	components := strings.Split(hash, separator)
-
-	for i, v := range components {
-		log.Printf("index: %v - value: %v\n", i, v)
-	}
 
 	if len(components) != componentsLength {
 		return nil, fmt.Errorf("invalid hash structure")

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"log"
 	"os"
 	"time"
@@ -19,6 +21,15 @@ var (
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatalf("%v", err)
+	}
+}
+
+func run() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
+	defer cancel()
+
 	config := &server.ServerConfig{
 		Port: port,
 		CORS: nil,
@@ -26,23 +37,23 @@ func main() {
 
 	server, err := server.New(config)
 	if err != nil {
-		log.Fatalf("failed to initialize server: %v", err)
+		return fmt.Errorf("failed to initialize server: %v", err)
 	}
 
-	db, err := database.New(&database.Config{
+	db, err := database.New(ctx, &database.Config{
 		URL: os.Getenv("DATABASE_URL"),
 	})
 	if err != nil {
 		if databaseURL == "" {
-			log.Fatalf("failed to initialize database: DATABASE_URL is missing")
+			return fmt.Errorf("failed to initialize database: DATABASE_URL is missing")
 		}
 
-		log.Fatalf("failed to initialize database: %v", err)
+		return fmt.Errorf("failed to initialize database: %v", err)
 	}
 
 	hasher, err := hasher.New(nil)
 	if err != nil {
-		log.Fatalf("failed to initialize hasher: %v", err)
+		return fmt.Errorf("failed to initialize hasher: %v", err)
 	}
 
 	cache, err := cache.New(&cache.Config{
@@ -50,23 +61,25 @@ func main() {
 		TTL: 5 * time.Minute,
 	})
 	if err != nil {
-		log.Fatalf("failed to initialize cache: %v", err)
+		return fmt.Errorf("failed to initialize cache: %v", err)
 	}
 
 	auth, err := auth.New(server.RootGroup, db, hasher, cache)
 	if err != nil {
-		log.Fatalf("failed to initialize auth router: %v", err)
+		return fmt.Errorf("failed to initialize auth router: %v", err)
 	}
 
 	if err := server.RegisterRouters(auth); err != nil {
-		log.Fatalf("failed to register routers: %v", err)
+		return fmt.Errorf("failed to register routers: %v", err)
 	}
 
 	if err := db.RunMigrations(); err != nil {
-		log.Fatalf("failed to run migrations: %v", err)
+		return fmt.Errorf("failed to run migrations: %v", err)
 	}
 
 	if err := server.Run(); err != nil {
-		log.Fatalf("failed to launch server: %v", err)
+		return fmt.Errorf("failed to launch server: %v", err)
 	}
+
+	return nil
 }

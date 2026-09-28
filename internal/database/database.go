@@ -6,7 +6,6 @@ import (
 	"embed"
 	"fmt"
 	"log"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -25,7 +24,7 @@ type Config struct {
 	URL string
 }
 
-func New(cfg *Config) (*Database, error) {
+func New(ctx context.Context, cfg *Config) (*Database, error) {
 	if cfg == nil {
 		return nil, fmt.Errorf("failed to initialize a database package: config is missing")
 	}
@@ -34,9 +33,6 @@ func New(cfg *Config) (*Database, error) {
 	if url == "" {
 		return nil, fmt.Errorf("failed to initialize a database package: config is missing url")
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
 
 	config, err := pgxpool.ParseConfig(url)
 	if err != nil {
