@@ -3,8 +3,11 @@ package auth
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/anthes1s/suggestr/internal/database"
 )
@@ -43,6 +46,11 @@ func (r *Repository) CreateAndReturn(ctx context.Context, name string, email str
 	).Scan(
 		&user.CreatedAt, &user.UpdatedAt, &user.ID, &user.Name, &user.Email,
 	); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr); pgErr.Code == "23505" {
+			return nil, fmt.Errorf("user already exists")
+		}
+
 		return nil, fmt.Errorf("error occurred when trying to write a user to the database: %w", err)
 	}
 
