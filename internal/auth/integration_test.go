@@ -3,6 +3,7 @@ package auth_test
 import (
 	"context"
 	"fmt"
+	"log"
 	"testing"
 	"time"
 
@@ -93,6 +94,22 @@ func TestAuth(t *testing.T) {
 		if !valid {
 			t.Errorf("error occurred when verifycing hash: invalid hash")
 		}
+	})
+
+	t.Run("should fail creating existing user", func(t *testing.T) {
+		argsNewUser := &auth.SignUpRequest{
+			Name:     "new_testing_user",
+			Email:    "new_testing_email@suggestr.com",
+			Password: "new_testing_valid_pass",
+		}
+
+		_, err := router.Service.SignUp(ctx, argsNewUser)
+
+		if err == nil {
+			t.Errorf("expected error but got none")
+		}
+
+		log.Println(err)
 	})
 }
 
