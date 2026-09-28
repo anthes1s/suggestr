@@ -17,44 +17,6 @@ import (
 	"github.com/anthes1s/suggestr/internal/server"
 )
 
-type Infrastructure struct {
-	Server   *server.Server
-	Database *database.Database
-	Hasher   *hasher.Hasher
-	Cache    *cache.Cache
-	Postgres *PostgresContainer
-	Valkey   *ValkeyContainer
-}
-
-type PostgresContainer struct {
-	Container *testcontainers.DockerContainer
-	Host      string
-	Port      string
-}
-
-type ValkeyContainer struct {
-	Container *testcontainers.DockerContainer
-	Host      string
-	Port      string
-}
-
-var psqlEnv = map[string]string{
-	"POSTGRES_PASSWORD": defaultEnvironmentValue,
-	"POSTGRES_USER":     defaultEnvironmentValue,
-	"POSTGRES_DB":       defaultEnvironmentValue,
-}
-
-const (
-	port                    = "8080"
-	defaultEnvironmentValue = "testing"
-
-	psqlImage = `postgres:18-alpine`
-	psqlPort  = "5432"
-
-	valkeyImage = "valkey/valkey:9-alpine"
-	valkeyPort  = "6379"
-)
-
 func TestAuth(t *testing.T) {
 	ctx := t.Context()
 
