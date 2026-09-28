@@ -18,14 +18,14 @@ var migrations embed.FS
 
 type Database struct {
 	Pool   *pgxpool.Pool
-	Config *DatabaseConfig
+	Config *Config
 }
 
-type DatabaseConfig struct {
+type Config struct {
 	URL string
 }
 
-func New(cfg *DatabaseConfig) (*Database, error) {
+func New(cfg *Config) (*Database, error) {
 	if cfg == nil {
 		return nil, fmt.Errorf("failed to initialize a database package: config is missing")
 	}

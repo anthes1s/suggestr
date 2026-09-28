@@ -29,7 +29,7 @@ func main() {
 		log.Fatalf("failed to initialize server: %v", err)
 	}
 
-	db, err := database.New(&database.DatabaseConfig{
+	db, err := database.New(&database.Config{
 		URL: os.Getenv("DATABASE_URL"),
 	})
 	if err != nil {
