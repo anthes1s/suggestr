@@ -14,14 +14,6 @@ type Service struct {
 	Cache      *cache.Cache
 }
 
-func newService(r *Repository, h *hasher.Hasher, c *cache.Cache) (*Service, error) {
-	return &Service{
-		Repository: r,
-		Hasher:     h,
-		Cache:      c,
-	}, nil
-}
-
 func (s *Service) SignUp(ctx context.Context, args *SignUpRequest) (*SignUpResponse, error) {
 	hash, err := s.Hasher.Generate(args.Password)
 	if err != nil {

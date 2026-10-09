@@ -30,12 +30,6 @@ type SignInResponse struct {
 	SID string `json:"sid"`
 }
 
-func newHandler(s *Service) (*Handler, error) {
-	return &Handler{
-		Service: s,
-	}, nil
-}
-
 func (h *Handler) SignIn(ctx *gin.Context) {
 	data, err := getJSON[SignInRequest](ctx)
 	if err != nil {

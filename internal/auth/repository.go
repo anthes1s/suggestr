@@ -31,12 +31,6 @@ type User struct {
 	Hash      string    `json:"hash" db:"hash"`
 }
 
-func newRepository(db *database.Database) (*Repository, error) {
-	return &Repository{
-		Database: db,
-	}, nil
-}
-
 func (r *Repository) CreateAndReturn(ctx context.Context, name string, email string, hash string) (*User, error) {
 	var user User
 	if err := r.Database.Pool.QueryRow(

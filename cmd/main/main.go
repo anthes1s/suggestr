@@ -9,6 +9,7 @@ import (
 
 	"github.com/anthes1s/suggestr/internal/auth"
 	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/internal/movies"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
 	"github.com/anthes1s/suggestr/package/server"
@@ -67,6 +68,11 @@ func run() error {
 	auth, err := auth.New(server.RootGroup, db, hasher, cache)
 	if err != nil {
 		return fmt.Errorf("failed to initialize auth router: %v", err)
+	}
+
+	_, err = movies.New(server.RootGroup, db)
+	if err != nil {
+		return fmt.Errorf("failed to initialize movies router: %v", err)
 	}
 
 	if err := server.RegisterRouters(auth); err != nil {

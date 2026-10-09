@@ -20,13 +20,19 @@ type TMDB struct {
 	Client *http.Client
 }
 
+type RawPayload struct {
+	TMDBID int             `json:"id"`
+	IMDBID string          `json:"imdb_id"`
+	Raw    json.RawMessage `json:"-"`
+}
+
 func New(c *http.Client) (*TMDB, error) {
 	return &TMDB{
 		Client: c,
 	}, nil
 }
 
-func (t *TMDB) GetMovie(ctx context.Context, tmdbID string) (json.RawMessage, error) {
+func (t *TMDB) GetMovie(ctx context.Context, tmdbID string) (*RawPayload, error) {
 	url := fmt.Sprintf("%s/%s", tmdbMoviesBaseURL, tmdbID)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -54,5 +60,11 @@ func (t *TMDB) GetMovie(ctx context.Context, tmdbID string) (json.RawMessage, er
 		return nil, err
 	}
 
-	return raw, nil
+	var p RawPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, err
+	}
+	p.Raw = raw
+
+	return &p, nil
 }
