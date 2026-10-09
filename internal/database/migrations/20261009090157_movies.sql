@@ -1,10 +1,9 @@
 -- +goose Up
 CREATE TABLE movie_raw (
-  internal_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-
-  imdb_id VARCHAR(256),
-  data JSONB,
-
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tmdb_id VARCHAR(256) UNIQUE NOT NULL,
+  imdb_id VARCHAR(256) UNIQUE NOT NULL,
+  raw JSONB NOT NULL,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
