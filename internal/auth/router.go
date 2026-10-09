@@ -5,9 +5,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/anthes1s/suggestr/internal/cache"
 	"github.com/anthes1s/suggestr/internal/database"
-	"github.com/anthes1s/suggestr/internal/hasher"
+	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/hasher"
 )
 
 type Router struct {

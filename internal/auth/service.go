@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/anthes1s/suggestr/internal/cache"
-	"github.com/anthes1s/suggestr/internal/hasher"
+	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/hasher"
 )
 
 type Service struct {
