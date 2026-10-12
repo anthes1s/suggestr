@@ -4,6 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/anthes1s/suggestr/package/helper"
 )
 
 type handler struct {
@@ -31,7 +33,7 @@ type SignInResponse struct {
 }
 
 func (h *handler) SignIn(ctx *gin.Context) {
-	data, err := getJSON[SignInRequest](ctx)
+	data, err := helper.GetJSON[SignInRequest](ctx)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -43,11 +45,22 @@ func (h *handler) SignIn(ctx *gin.Context) {
 		return
 	}
 
+	cookie := &http.Cookie{
+		Name:     "sid",
+		Value:    res.SID,
+		Path:     "/",
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}
+
+	ctx.SetCookieData(cookie)
+
 	ctx.JSON(http.StatusOK, gin.H{"data": &res})
 }
 
 func (h *handler) SignUp(ctx *gin.Context) {
-	data, err := getJSON[SignUpRequest](ctx)
+	data, err := helper.GetJSON[SignUpRequest](ctx)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -60,13 +73,4 @@ func (h *handler) SignUp(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusCreated, gin.H{"data": &res})
-}
-
-func getJSON[T any](c *gin.Context) (*T, error) {
-	var data T
-	if err := c.ShouldBindJSON(&data); err != nil {
-		return nil, err
-	}
-
-	return &data, nil
 }
