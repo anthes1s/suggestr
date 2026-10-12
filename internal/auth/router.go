@@ -9,39 +9,39 @@ import (
 )
 
 type Router struct {
-	Group      *gin.RouterGroup
-	Handler    *Handler
-	Service    *Service
-	Repository *Repository
+	group      *gin.RouterGroup
+	handler    *handler
+	Service    *service
+	repository *repository
 }
 
 func New(s *gin.RouterGroup, db *database.Database, hasher *hasher.Hasher, cache *cache.Cache) (*Router, error) {
 	auth := s.Group("/auth")
 
-	repository := new(Repository{
-		Database: db,
+	repository := new(repository{
+		database: db,
 	})
 
-	service := new(Service{
-		Repository: repository,
-		Hasher:     hasher,
-		Cache:      cache,
+	service := new(service{
+		repository: repository,
+		hasher:     hasher,
+		cache:      cache,
 	})
 
-	handler := new(Handler{
-		Service: service,
+	handler := new(handler{
+		service: service,
 	})
 
 	return &Router{
-		Group:      auth,
-		Repository: repository,
-		Handler:    handler,
+		group:      auth,
+		repository: repository,
+		handler:    handler,
 		Service:    service,
 	}, nil
 }
 
-func (vr *Router) Register() error {
-	vr.Group.POST("signin", vr.Handler.SignIn)
-	vr.Group.POST("signup", vr.Handler.SignUp)
+func (r *Router) Register() error {
+	r.group.POST("signin", r.handler.SignIn)
+	r.group.POST("signup", r.handler.SignUp)
 	return nil
 }

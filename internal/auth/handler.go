@@ -6,8 +6,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type Handler struct {
-	Service *Service
+type handler struct {
+	service *service
 }
 
 type SignUpRequest struct {
@@ -30,14 +30,14 @@ type SignInResponse struct {
 	SID string `json:"sid"`
 }
 
-func (h *Handler) SignIn(ctx *gin.Context) {
+func (h *handler) SignIn(ctx *gin.Context) {
 	data, err := getJSON[SignInRequest](ctx)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	res, err := h.Service.SignIn(ctx, data)
+	res, err := h.service.SignIn(ctx, data)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -46,14 +46,14 @@ func (h *Handler) SignIn(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"data": &res})
 }
 
-func (h *Handler) SignUp(ctx *gin.Context) {
+func (h *handler) SignUp(ctx *gin.Context) {
 	data, err := getJSON[SignUpRequest](ctx)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	res, err := h.Service.SignUp(ctx, data)
+	res, err := h.service.SignUp(ctx, data)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

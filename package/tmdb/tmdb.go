@@ -17,7 +17,7 @@ const (
 var accessToken = os.Getenv("TMDB_API_ACCESS_TOKEN")
 
 type TMDB struct {
-	Client *http.Client
+	client *http.Client
 }
 
 type RawPayload struct {
@@ -28,7 +28,7 @@ type RawPayload struct {
 
 func New(c *http.Client) (*TMDB, error) {
 	return &TMDB{
-		Client: c,
+		client: c,
 	}, nil
 }
 
@@ -41,12 +41,21 @@ func (t *TMDB) GetMovie(ctx context.Context, tmdbID string) (*RawPayload, error)
 	}
 
 	token := fmt.Sprintf("Bearer %s", accessToken)
+	req.Header.Add("Accept", "application/json")
 	req.Header.Add("Authorization", token)
 
-	res, err := t.Client.Do(req)
+	res, err := t.client.Do(req)
 	if err != nil {
 		log.Printf("error occurred when making a request to tmdb: %v", err)
 		return nil, err
+	}
+
+	switch res.StatusCode {
+	case http.StatusOK:
+	case http.StatusNotFound:
+		return nil, fmt.Errorf("tmdb: movie with id %s was not found", tmdbID)
+	default:
+		return nil, fmt.Errorf("tmdb: unexpected status %d", res.StatusCode)
 	}
 
 	defer func() {

@@ -18,8 +18,8 @@ var sqlCreateAndReturnUser string
 //go:embed sql/find_user_by_email.sql
 var sqlFindUser string
 
-type Repository struct {
-	Database *database.Database
+type repository struct {
+	database *database.Database
 }
 
 type User struct {
@@ -31,9 +31,9 @@ type User struct {
 	Hash      string    `json:"hash" db:"hash"`
 }
 
-func (r *Repository) CreateAndReturn(ctx context.Context, name string, email string, hash string) (*User, error) {
+func (r *repository) CreateAndReturn(ctx context.Context, name string, email string, hash string) (*User, error) {
 	var user User
-	if err := r.Database.Pool.QueryRow(
+	if err := r.database.Pool.QueryRow(
 		ctx,
 		sqlCreateAndReturnUser,
 		name, email, hash,
@@ -51,9 +51,9 @@ func (r *Repository) CreateAndReturn(ctx context.Context, name string, email str
 	return &user, nil
 }
 
-func (r *Repository) FindUserByEmail(ctx context.Context, email string) (*User, error) {
+func (r *repository) FindUserByEmail(ctx context.Context, email string) (*User, error) {
 	var user User
-	if err := r.Database.Pool.QueryRow(
+	if err := r.database.Pool.QueryRow(
 		ctx,
 		sqlFindUser,
 		email,
