@@ -85,6 +85,27 @@ CREATE TABLE junction_movie_to_genre (
   FOREIGN KEY (genre_id) REFERENCES genre(id) ON DELETE CASCADE
 );
 
+CREATE TYPE WATCH_STATUS AS ENUM('planned', 'watching', 'watched');
+
+CREATE TABLE user_movie (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  movie_id UUID NOT NULL REFERENCES movie(id) ON DELETE CASCADE,
+  status WATCH_STATUS DEFAULT 'planned',
+  rating SMALLINT CHECK(rating BETWEEN 1 AND 10) NULL,
+
+  watched_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+
+  UNIQUE(user_id, movie_id)
+);
+
+CREATE TRIGGER trigger_update_user_movie_updated_at
+BEFORE UPDATE ON user_movie
+FOR EACH ROW EXECUTE FUNCTION updated_at();
+
 CREATE TRIGGER trigger_update_movie_raw_updated_at
 BEFORE UPDATE ON movie_raw
 FOR EACH ROW EXECUTE FUNCTION updated_at();
@@ -108,9 +129,12 @@ FOR EACH ROW EXECUTE FUNCTION create_movie();
 -- +goose Down
 DROP TRIGGER IF EXISTS trigger_create_movie ON movie_raw;
 
-DROP TABLE IF EXISTS junction_movie_to_genre;
-DROP TABLE IF EXISTS movie;
-DROP TABLE IF EXISTS genre;
-DROP TABLE IF EXISTS movie_raw;
+DROP TABLE IF EXISTS user_movie CASCADE;
+DROP TABLE IF EXISTS junction_movie_to_genre CASCADE;
+DROP TABLE IF EXISTS movie CASCADE;
+DROP TABLE IF EXISTS genre CASCADE;
+DROP TABLE IF EXISTS movie_raw CASCADE;
 
 DROP FUNCTION IF EXISTS create_movie();
+
+DROP TYPE IF EXISTS WATCH_STATUS;

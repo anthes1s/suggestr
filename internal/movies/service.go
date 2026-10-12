@@ -14,7 +14,7 @@ type Service struct {
 }
 
 // TODO: Remove as soon as proper producer is written
-func (s *Service) Seed(ctx context.Context) {
+func (s *Service) seed(ctx context.Context) {
 	offset := 1
 	max := 100
 
@@ -31,7 +31,7 @@ func (s *Service) Seed(ctx context.Context) {
 				continue
 			}
 
-			if err := s.repository.CreateWithRaw(ctx, strconv.Itoa(m.TMDBID), m.IMDBID, m.Raw); err != nil {
+			if err := s.repository.createRaw(ctx, strconv.Itoa(m.TMDBID), m.IMDBID, m.Raw); err != nil {
 				log.Printf("error occurred during movie seeding: %v", err)
 				offset++
 				continue

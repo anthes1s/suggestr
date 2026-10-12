@@ -4,37 +4,22 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
-	"errors"
-	"log"
-
-	"github.com/jackc/pgerrcode"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/package/helper"
 )
 
-//go:embed sql/create_movie.sql
-var sqlCreateMovie string
+//go:embed sql/create_raw.sql
+var sqlCreateRaw string
 
 type Repository struct {
 	database *database.Database
 }
 
-func (r *Repository) CreateWithRaw(ctx context.Context, tmdbID string, imdbID string, raw json.RawMessage) error {
-	if _, err := r.database.Pool.Exec(ctx, sqlCreateMovie, tmdbID, imdbID, raw); err != nil {
-		if pgErr, bool := errors.AsType[*pgconn.PgError](err); bool {
-			switch pgErr.Code {
-			case pgerrcode.UniqueViolation:
-				{
-					log.Println("resource already exists, skipping")
-					return nil
-				}
-			default:
-				{
-					return pgErr
-				}
-			}
-		}
+// TODO: Only used for seeding, should be moved to a separate consumer code that's responsible for raw movie creation extracted from TMDB
+func (r *Repository) createRaw(ctx context.Context, tmdbID string, imdbID string, raw json.RawMessage) error {
+	if _, err := r.database.Pool.Exec(ctx, sqlCreateRaw, tmdbID, imdbID, raw); err != nil {
+		err = helper.HandlePgError(err)
 		return err
 	}
 	return nil
