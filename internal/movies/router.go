@@ -40,6 +40,7 @@ func New(rg *gin.RouterGroup, db *database.Database, tmdb *tmdb.TMDB) (*Router, 
 	}, nil
 }
 
+// TODO: Remove as soon as proper producer is written
 func (r *Router) Seed(ctx context.Context) {
 	r.Service.Seed(ctx)
 }

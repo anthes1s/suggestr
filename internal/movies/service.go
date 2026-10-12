@@ -13,6 +13,7 @@ type Service struct {
 	tmdb       *tmdb.TMDB
 }
 
+// TODO: Remove as soon as proper producer is written
 func (s *Service) Seed(ctx context.Context) {
 	offset := 1
 	max := 100
