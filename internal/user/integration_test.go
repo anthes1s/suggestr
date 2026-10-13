@@ -97,55 +97,7 @@ func TestUser(t *testing.T) {
 	})
 
 	t.Run("TestGetUserMovies", func(t *testing.T) {
-		movies := []Movie{
-			{TMDBID: "1", IMDBID: "1", Name: "Inception"},
-			{TMDBID: "2", IMDBID: "2", Name: "Shawshank"},
-			{TMDBID: "3", IMDBID: "3", Name: "Interstellar"},
-			{TMDBID: "4", IMDBID: "4", Name: "Cyberpunk"},
-			{TMDBID: "5", IMDBID: "5", Name: "Filthy Frank"},
-		}
-		for i, v := range movies {
-			m, err := createMovie(ctx, infra.Database, &v)
-			movies[i] = *m
-			if err != nil {
-				t.Fatalf("failed to seed a movie %v: %v", v, err)
-			}
-		}
-
-		users := []User{
-			{
-				Name:  "John Doe",
-				Email: "johndoe@gmail.com",
-				Hash:  "johndoehash123",
-			}, {
-				Name:  "Anna Doe",
-				Email: "annadoe@gmail.com",
-				Hash:  "annadoehash123",
-			},
-		}
-		for i, v := range users {
-			u, err := createUser(ctx, infra.Database, &v)
-			users[i] = *u
-			if err != nil {
-				t.Fatalf("failed to seed a user %v: %v", v, err)
-			}
-		}
-
-		userSavedMoviePairs := []struct {
-			UserID  *string
-			MovieID *string
-		}{
-			{users[0].ID, movies[0].ID},
-			{users[0].ID, movies[2].ID},
-			{users[0].ID, movies[4].ID},
-			{users[1].ID, movies[1].ID},
-			{users[1].ID, movies[3].ID},
-		}
-		for _, v := range userSavedMoviePairs {
-			if err := saveMovie(ctx, infra.Database, *v.UserID, *v.MovieID); err != nil {
-				t.Fatalf("failed to seed saved movie %v for a user %v: %v", *v.MovieID, *v.UserID, err)
-			}
-		}
+		movies, users := seedDatabase(ctx, t, infra.Database)
 
 		t.Run("should retrieve user movies", func(t *testing.T) {
 			gotMovies, err := router.Service.GetMovies(ctx, *users[0].ID)
@@ -211,4 +163,58 @@ func saveMovie(ctx context.Context, db *database.Database, userID string, movieI
 	}
 
 	return nil
+}
+
+func seedDatabase(ctx context.Context, t testing.TB, db *database.Database) ([]Movie, []User) {
+	movies := []Movie{
+		{TMDBID: "1", IMDBID: "1", Name: "Inception"},
+		{TMDBID: "2", IMDBID: "2", Name: "Shawshank"},
+		{TMDBID: "3", IMDBID: "3", Name: "Interstellar"},
+		{TMDBID: "4", IMDBID: "4", Name: "Cyberpunk"},
+		{TMDBID: "5", IMDBID: "5", Name: "Filthy Frank"},
+	}
+	for i, v := range movies {
+		m, err := createMovie(ctx, db, &v)
+		movies[i] = *m
+		if err != nil {
+			t.Fatalf("failed to seed a movie %v: %v", v, err)
+		}
+	}
+
+	users := []User{
+		{
+			Name:  "John Doe",
+			Email: "johndoe@gmail.com",
+			Hash:  "johndoehash123",
+		}, {
+			Name:  "Anna Doe",
+			Email: "annadoe@gmail.com",
+			Hash:  "annadoehash123",
+		},
+	}
+	for i, v := range users {
+		u, err := createUser(ctx, db, &v)
+		users[i] = *u
+		if err != nil {
+			t.Fatalf("failed to seed a user %v: %v", v, err)
+		}
+	}
+
+	userSavedMoviePairs := []struct {
+		UserID  *string
+		MovieID *string
+	}{
+		{users[0].ID, movies[0].ID},
+		{users[0].ID, movies[2].ID},
+		{users[0].ID, movies[4].ID},
+		{users[1].ID, movies[1].ID},
+		{users[1].ID, movies[3].ID},
+	}
+	for _, v := range userSavedMoviePairs {
+		if err := saveMovie(ctx, db, *v.UserID, *v.MovieID); err != nil {
+			t.Fatalf("failed to seed saved movie %v for a user %v: %v", *v.MovieID, *v.UserID, err)
+		}
+	}
+
+	return movies, users
 }
