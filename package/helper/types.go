@@ -1,4 +1,4 @@
-package user_test
+package helper
 
 import (
 	"github.com/testcontainers/testcontainers-go"
