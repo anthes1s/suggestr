@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-func GetJSON[T any](c *gin.Context) (*T, error) {
+func GetJSON[T any](ctx *gin.Context) (*T, error) {
 	var data T
-	if err := c.ShouldBindJSON(&data); err != nil {
+	if err := ctx.ShouldBindJSON(&data); err != nil {
 		return nil, err
 	}
 

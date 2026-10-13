@@ -13,25 +13,23 @@ type Handler struct {
 	cache   *cache.Cache
 }
 
-func (h *Handler) Get(ctx *gin.Context) {
+func (h *Handler) GetMovies(ctx *gin.Context) {
+	userID := ctx.GetString("user_id")
+
+	res, err := h.Service.GetMovies(ctx, userID)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"data": &res})
 }
 
-func (h *Handler) Add(ctx *gin.Context) {
-	value, ok := ctx.Get("user_id")
-	if !ok {
-		ctx.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
-	userID, ok := value.(string)
-	if !ok {
-		ctx.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
+func (h *Handler) AddMovie(ctx *gin.Context) {
+	userID := ctx.GetString("user_id")
 	movieID := ctx.Query("movie_id")
 
-	if err := h.Service.Add(ctx, userID, movieID); err != nil {
+	if err := h.Service.AddMovie(ctx, userID, movieID); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

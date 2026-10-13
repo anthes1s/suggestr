@@ -37,14 +37,17 @@ func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache) (*Route
 		repository: repository,
 		handler:    handler,
 		Service:    service,
-		middleware: []gin.HandlerFunc{middleware.Authorization(cache)},
+		middleware: []gin.HandlerFunc{
+			middleware.Authorization(cache),
+		},
 	}, nil
 }
 
 func (r *Router) Register() error {
 	r.group.Use(r.middleware...)
 
-	r.group.POST("/movie", r.handler.Add)
+	r.group.GET("/movies", r.handler.GetMovies)
+	r.group.POST("/movie", r.handler.AddMovie)
 
 	return nil
 }
