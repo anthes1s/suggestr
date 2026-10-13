@@ -1,15 +1,20 @@
 package auth_test
 
 import (
+	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/anthes1s/suggestr/internal/auth"
+	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/helper"
 )
 
 func TestAuth(t *testing.T) {
 	ctx := t.Context()
 
-	infra := initInfra(ctx, t)
+	infra := helper.InitInfra(ctx, t)
 
 	router, err := auth.New(infra.Server.RootGroup, infra.Database, infra.Hasher, infra.Cache)
 	if err != nil {
@@ -100,4 +105,37 @@ func TestAuth(t *testing.T) {
 			}
 		})
 	})
+}
+
+func findUserByEmail(ctx context.Context, t testing.TB, db *database.Database, email string) *auth.User {
+	t.Helper()
+	var user auth.User
+
+	query := `
+		SELECT created_at, updated_at, id, name, email, hash FROM users WHERE email = $1
+	`
+
+	if err := db.Pool.QueryRow(ctx, query, email).Scan(&user.CreatedAt, &user.UpdatedAt, &user.ID, &user.Name, &user.Email, &user.Hash); err != nil {
+		t.Errorf("error occurred during scanning into a variable: %v", err)
+	}
+
+	return &user
+}
+
+func findSession(ctx context.Context, t testing.TB, c *cache.Cache, sid string) *cache.SessionMetadata {
+	t.Helper()
+
+	cmd := c.Client.Get(ctx, sid)
+
+	b, err := cmd.Bytes()
+	if err != nil {
+		t.Fatalf("error occurred while extracting bytes from valkey cmd: %v", err)
+	}
+
+	var meta cache.SessionMetadata
+	if err := json.Unmarshal(b, &meta); err != nil {
+		t.Fatalf("error occurred while unmarshaling json: %v", err)
+	}
+
+	return &meta
 }

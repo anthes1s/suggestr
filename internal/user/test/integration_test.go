@@ -4,12 +4,13 @@ import (
 	"testing"
 
 	"github.com/anthes1s/suggestr/internal/user"
+	"github.com/anthes1s/suggestr/package/helper"
 )
 
 func TestUser(t *testing.T) {
 	ctx := t.Context()
 
-	infra := initInfra(ctx, t)
+	infra := helper.InitInfra(ctx, t)
 
 	_, err := user.New(infra.Server.RootGroup, infra.Database, infra.Cache)
 	if err != nil {

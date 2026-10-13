@@ -1,4 +1,4 @@
-package user_test
+package helper
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 
@@ -15,21 +16,21 @@ import (
 	"github.com/anthes1s/suggestr/package/server"
 )
 
-func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
+func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	t.Helper()
 
-	server, err := initServer()
+	server, err := InitServer()
 	if err != nil {
 		t.Fatalf("error occurred while initializing server: %v", err)
 	}
 
-	psqlC, err := initPostgres(ctx)
+	psqlC, err := InitPostgres(ctx)
 	testcontainers.CleanupContainer(t, psqlC)
 	if err != nil {
 		t.Fatalf("error occurred while initializing postgres: %v", err)
 	}
 
-	valkeyC, err := initValkey(ctx)
+	valkeyC, err := InitValkey(ctx)
 	testcontainers.CleanupContainer(t, valkeyC)
 	if err != nil {
 		t.Fatalf("error occurred while initializing valkey: %v", err)
@@ -40,7 +41,7 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 		t.Fatalf("error occurred when attempting to get psql hostname: %v", err)
 	}
 
-	dbPort, err := psqlC.MappedPort(ctx, psqlPort)
+	dbPort, err := psqlC.MappedPort(ctx, PsqlPort)
 	if err != nil {
 		t.Fatalf("error occurred when attempting to get psql mapped port: %v", err)
 	}
@@ -50,7 +51,7 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 		t.Fatalf("error occurred when attempting to get valkey hostname: %v", err)
 	}
 
-	valkeyPort, err := valkeyC.MappedPort(ctx, valkeyPort)
+	valkeyPort, err := valkeyC.MappedPort(ctx, ValkeyPort)
 	if err != nil {
 		t.Fatalf("error occurred when attempting to get valkey mapped port: %v", err)
 	}
@@ -58,11 +59,11 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	db, err := database.New(ctx, &database.Config{
 		URL: fmt.Sprintf(
 			"postgres://%s:%s@%s:%s/%s?sslmode=disable",
-			psqlEnv["POSTGRES_USER"],
-			psqlEnv["POSTGRES_PASSWORD"],
+			PsqlEnv["POSTGRES_USER"],
+			PsqlEnv["POSTGRES_PASSWORD"],
 			dbHost,
 			dbPort.Port(),
-			psqlEnv["POSTGRES_DB"],
+			PsqlEnv["POSTGRES_DB"],
 		),
 	})
 	t.Cleanup(db.Pool.Close)
@@ -106,11 +107,11 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	}
 }
 
-func initPostgres(ctx context.Context) (*testcontainers.DockerContainer, error) {
+func InitPostgres(ctx context.Context) (*testcontainers.DockerContainer, error) {
 	container, err := testcontainers.Run(
-		ctx, psqlImage,
-		testcontainers.WithExposedPorts(psqlPort),
-		testcontainers.WithEnv(psqlEnv),
+		ctx, PsqlImage,
+		testcontainers.WithExposedPorts(PsqlPort),
+		testcontainers.WithEnv(PsqlEnv),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(30*time.Second),
 		),
@@ -122,10 +123,10 @@ func initPostgres(ctx context.Context) (*testcontainers.DockerContainer, error) 
 	return container, nil
 }
 
-func initValkey(ctx context.Context) (*testcontainers.DockerContainer, error) {
+func InitValkey(ctx context.Context) (*testcontainers.DockerContainer, error) {
 	container, err := testcontainers.Run(
-		ctx, valkeyImage,
-		testcontainers.WithExposedPorts(valkeyPort),
+		ctx, ValkeyImage,
+		testcontainers.WithExposedPorts(ValkeyPort),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("Ready to accept connections").WithStartupTimeout(30*time.Second),
 		),
@@ -137,10 +138,14 @@ func initValkey(ctx context.Context) (*testcontainers.DockerContainer, error) {
 	return container, nil
 }
 
-func initServer() (*server.Server, error) {
+func InitServer() (*server.Server, error) {
+	gin.SetMode(gin.TestMode)
+	handler := gin.Default()
+
 	config := &server.ServerConfig{
-		Port: port,
-		CORS: nil,
+		Engine: handler,
+		Port:   Port,
+		CORS:   nil,
 	}
 
 	server, err := server.New(config)
