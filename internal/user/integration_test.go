@@ -59,7 +59,7 @@ func TestUser(t *testing.T) {
 				t.Fatalf("failed to create a movie: %v", err)
 			}
 
-			if err = router.Service.Add(ctx, *newUser.ID, *newMovie.ID); err != nil {
+			if err = router.Service.AddMovie(ctx, *newUser.ID, *newMovie.ID); err != nil {
 				t.Errorf("expected no error but got one: %v", err)
 			}
 
@@ -90,8 +90,73 @@ func TestUser(t *testing.T) {
 				ID: &fakeID,
 			}
 
-			if err := router.Service.Add(ctx, *newUser.ID, *invalidMovie.ID); err == nil {
+			if err := router.Service.AddMovie(ctx, *newUser.ID, *invalidMovie.ID); err == nil {
 				t.Errorf("expected an error but got none")
+			}
+		})
+	})
+
+	t.Run("TestGetUserMovies", func(t *testing.T) {
+		movies := []Movie{
+			{TMDBID: "1", IMDBID: "1", Name: "Inception"},
+			{TMDBID: "2", IMDBID: "2", Name: "Shawshank"},
+			{TMDBID: "3", IMDBID: "3", Name: "Interstellar"},
+			{TMDBID: "4", IMDBID: "4", Name: "Cyberpunk"},
+			{TMDBID: "5", IMDBID: "5", Name: "Filthy Frank"},
+		}
+		for i, v := range movies {
+			m, err := createMovie(ctx, infra.Database, &v)
+			movies[i] = *m
+			if err != nil {
+				t.Fatalf("failed to seed a movie %v: %v", v, err)
+			}
+		}
+
+		users := []User{
+			{
+				Name:  "John Doe",
+				Email: "johndoe@gmail.com",
+				Hash:  "johndoehash123",
+			}, {
+				Name:  "Anna Doe",
+				Email: "annadoe@gmail.com",
+				Hash:  "annadoehash123",
+			},
+		}
+		for i, v := range users {
+			u, err := createUser(ctx, infra.Database, &v)
+			users[i] = *u
+			if err != nil {
+				t.Fatalf("failed to seed a user %v: %v", v, err)
+			}
+		}
+
+		userSavedMoviePairs := []struct {
+			UserID  *string
+			MovieID *string
+		}{
+			{users[0].ID, movies[0].ID},
+			{users[0].ID, movies[2].ID},
+			{users[0].ID, movies[4].ID},
+			{users[1].ID, movies[1].ID},
+			{users[1].ID, movies[3].ID},
+		}
+		for _, v := range userSavedMoviePairs {
+			if err := saveMovie(ctx, infra.Database, *v.UserID, *v.MovieID); err != nil {
+				t.Fatalf("failed to seed saved movie %v for a user %v: %v", *v.MovieID, *v.UserID, err)
+			}
+		}
+
+		t.Run("should retrieve user movies", func(t *testing.T) {
+			gotMovies, err := router.Service.GetMovies(ctx, *users[0].ID)
+			if err != nil {
+				t.Errorf("expected no error, but got one: %v", err)
+			}
+
+			wantMoviesIDs := []string{*movies[0].ID, *movies[2].ID, *movies[4].ID}
+
+			if len(gotMovies) != len(wantMoviesIDs) {
+				t.Errorf("got %v length, wanted %v instead", len(gotMovies), len(wantMoviesIDs))
 			}
 		})
 	})
@@ -134,4 +199,16 @@ func getSavedMovie(ctx context.Context, db *database.Database, savedMovie *Saved
 	}
 
 	return &gotSavedMovie, nil
+}
+
+func saveMovie(ctx context.Context, db *database.Database, userID string, movieID string) error {
+	query := `
+		INSERT INTO user_movie (user_id, movie_id) VALUES ($1, $2)
+	`
+
+	if _, err := db.Pool.Exec(ctx, query, userID, movieID); err != nil {
+		return err
+	}
+
+	return nil
 }
