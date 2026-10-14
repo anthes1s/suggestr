@@ -37,8 +37,21 @@ func (h *Handler) AddMovie(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"message": "Successfully added movie to a list"})
 }
 
-func (h *Handler) Remove(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, gin.H{"message": "idi nahuy"})
+func (h *Handler) RemoveMovie(ctx *gin.Context) {
+	userID := ctx.GetString("user_id")
+	movieID := ctx.Query("movie_id")
+
+	removed, err := h.Service.RemoveMovie(ctx, userID, movieID)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"data": gin.H{
+			"movie_id": removed,
+		},
+	})
 }
 
 func (h *Handler) UpdateStatus(c *gin.Context) {
