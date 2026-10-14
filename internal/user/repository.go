@@ -11,11 +11,14 @@ import (
 	"github.com/anthes1s/suggestr/package/helper"
 )
 
-//go:embed sql/add_movie.sql
+//go:embed sql/add_user_movie.sql
 var sqlAddMovie string
 
 //go:embed sql/get_user_movies.sql
 var sqlGetUserMovies string
+
+//go:embed sql/remove_user_movie.sql
+var sqlRemoveUserMovie string
 
 type Repository struct {
 	database *database.Database
@@ -64,7 +67,19 @@ func (r *Repository) AddMovie(ctx context.Context, userID string, movieID string
 	return nil
 }
 
-func (r *Repository) Delete() {
+func (r *Repository) DeleteUserMovie(ctx context.Context, userID string, movieID string) (string, error) {
+	var removedMovieID string
+	if err := r.database.Pool.QueryRow(
+		ctx,
+		sqlRemoveUserMovie,
+		userID,
+		movieID,
+	).Scan(&removedMovieID); err != nil {
+		err = helper.HandlePgError(err)
+		return "", err
+	}
+
+	return removedMovieID, nil
 }
 
 func (r *Repository) Update() {

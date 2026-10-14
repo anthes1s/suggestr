@@ -25,7 +25,12 @@ func (s *Service) AddMovie(ctx context.Context, userID string, movieID string) e
 	return nil
 }
 
-func (s *Service) Remove() {
+func (s *Service) RemoveMovie(ctx context.Context, userID string, movieID string) (string, error) {
+	removedMovieID, err := s.repository.DeleteUserMovie(ctx, userID, movieID)
+	if err != nil {
+		return "", err
+	}
+	return removedMovieID, nil
 }
 
 func (s *Service) UpdateStatus() {

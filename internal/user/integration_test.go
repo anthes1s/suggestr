@@ -39,33 +39,17 @@ func TestUser(t *testing.T) {
 		t.Fatalf("error occurred while initializing user module: %v", err)
 	}
 
+	movies, users := seedDatabase(ctx, t, infra.Database)
+
 	t.Run("TestAddMovie", func(t *testing.T) {
 		t.Run("should add a movie to users list", func(t *testing.T) {
-			newUser, err := createUser(ctx, infra.Database, &User{
-				Name:  "Filthy Frank",
-				Email: "filthyfrank@gmail.com",
-				Hash:  "idgaf",
-			})
-			if err != nil {
-				t.Fatalf("failed to create a user: %v", err)
-			}
-
-			newMovie, err := createMovie(ctx, infra.Database, &Movie{
-				TMDBID: "101",
-				IMDBID: "tt101101",
-				Name:   "Filthy Frank: Endgame",
-			})
-			if err != nil {
-				t.Fatalf("failed to create a movie: %v", err)
-			}
-
-			if err = router.Service.AddMovie(ctx, *newUser.ID, *newMovie.ID); err != nil {
+			if err = router.Service.AddMovie(ctx, *users[1].ID, *movies[1].ID); err != nil {
 				t.Errorf("expected no error but got one: %v", err)
 			}
 
 			saved, err := getSavedMovie(ctx, infra.Database, &SavedMovie{
-				UserID:  *newUser.ID,
-				MovieID: *newMovie.ID,
+				UserID:  *users[1].ID,
+				MovieID: *movies[1].ID,
 			})
 			if err != nil {
 				t.Errorf("expected no error but got one: %v", err)
@@ -76,29 +60,18 @@ func TestUser(t *testing.T) {
 		})
 
 		t.Run("should fail to save a movie", func(t *testing.T) {
-			newUser, err := createUser(ctx, infra.Database, &User{
-				Name:  "Filthy Franks Alter Ego",
-				Email: "filthyfrankalterego@gmail.com",
-				Hash:  "idgaf2",
-			})
-			if err != nil {
-				t.Fatalf("failed to create a user: %v", err)
-			}
-
 			fakeID := "this-movie-doesnt-exist"
 			invalidMovie := &Movie{
 				ID: &fakeID,
 			}
 
-			if err := router.Service.AddMovie(ctx, *newUser.ID, *invalidMovie.ID); err == nil {
+			if err := router.Service.AddMovie(ctx, *users[0].ID, *invalidMovie.ID); err == nil {
 				t.Errorf("expected an error but got none")
 			}
 		})
 	})
 
 	t.Run("TestGetUserMovies", func(t *testing.T) {
-		movies, users := seedDatabase(ctx, t, infra.Database)
-
 		t.Run("should retrieve user movies", func(t *testing.T) {
 			gotMovies, err := router.Service.GetMovies(ctx, *users[0].ID)
 			if err != nil {
@@ -109,6 +82,28 @@ func TestUser(t *testing.T) {
 
 			if len(gotMovies) != len(wantMoviesIDs) {
 				t.Errorf("got %v length, wanted %v instead", len(gotMovies), len(wantMoviesIDs))
+			}
+
+			for i := range gotMovies {
+				if gotMovies[i].MovieID != wantMoviesIDs[i] {
+					t.Errorf("got %v expected %v instead", gotMovies[i].MovieID, wantMoviesIDs[i])
+				}
+			}
+		})
+	})
+
+	t.Run("TestRemoveUserMovie", func(t *testing.T) {
+		t.Run("should remove user movie", func(t *testing.T) {
+			removed, err := router.Service.RemoveMovie(ctx, *users[1].ID, *movies[1].ID)
+			if err != nil {
+				t.Errorf("expected no error but got one: %v", err)
+			}
+
+			got := removed
+			want := *movies[1].ID
+
+			if got != want {
+				t.Errorf("removed %v, but wanted to remove %v instead", got, want)
 			}
 		})
 	})
