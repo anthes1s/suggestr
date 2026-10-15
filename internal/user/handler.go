@@ -72,7 +72,3 @@ func (h *Handler) UpdateStatus(ctx *gin.Context) {
 		},
 	})
 }
-
-func (h *Handler) MarkAsWatched(ctx *gin.Context) {
-	ctx.JSON(http.StatusNotImplemented, gin.H{"message": "idi nahuy"})
-}

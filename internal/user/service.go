@@ -44,6 +44,3 @@ func (s *Service) UpdateMovieStatus(ctx context.Context, userID string, movieID 
 
 	return updated, nil
 }
-
-func (s *Service) MarkAsWatched() {
-}
