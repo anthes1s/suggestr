@@ -2,7 +2,6 @@ package user_test
 
 import (
 	"context"
-	"log"
 	"testing"
 
 	"github.com/anthes1s/suggestr/internal/database"
@@ -109,8 +108,19 @@ func TestUser(t *testing.T) {
 			}
 		})
 
-		t.Run("should fail to remove non existing movie", func(t *testing.T) {})
-		t.Run("should fail to remove non saved movie", func(t *testing.T) {})
+		t.Run("should fail to remove non existing movie", func(t *testing.T) {
+			_, err := router.Service.RemoveMovie(ctx, users[0].ID, "fake-movie-id")
+			if err == nil {
+				t.Errorf("expected error but got one")
+			}
+		})
+
+		t.Run("should fail to remove non saved movie", func(t *testing.T) {
+			_, err := router.Service.RemoveMovie(ctx, users[1].ID, movies[0].ID)
+			if err == nil {
+				t.Errorf("expected error but got one")
+			}
+		})
 	})
 
 	t.Run("TestUpdateMovieWatchStatus", func(t *testing.T) {
@@ -137,7 +147,19 @@ func TestUser(t *testing.T) {
 			}
 		})
 
-		t.Run("should fail to update user movie status", func(t *testing.T) {})
+		t.Run("should fail to update user movie status", func(t *testing.T) {
+			_, err := router.Service.UpdateMovieStatus(ctx, users[0].ID, movies[0].ID, mov.WatchStatusFinished)
+			if err == nil {
+				t.Errorf("expected error but got none")
+			}
+		})
+
+		t.Run("should fail to update due to invalid watch status", func(t *testing.T) {
+			_, err := router.Service.UpdateMovieStatus(ctx, users[0].ID, movies[0].ID, "invalid-watch-status")
+			if err == nil {
+				t.Errorf("expected error but got none")
+			}
+		})
 	})
 }
 
@@ -241,7 +263,6 @@ func seedDatabase(ctx context.Context, t testing.TB, db *database.Database) ([]M
 		if err := saveMovie(ctx, db, v.UserID, v.MovieID); err != nil {
 			t.Fatalf("failed to seed saved movie %v for a user %v: %v", v.MovieID, v.UserID, err)
 		}
-		log.Printf("seeded user %v and movie %v", v.UserID, v.MovieID)
 	}
 
 	return movies, users
