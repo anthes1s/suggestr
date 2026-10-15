@@ -8,38 +8,31 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/internal/movies"
 	"github.com/anthes1s/suggestr/package/helper"
 )
 
-//go:embed sql/add_user_movie.sql
-var sqlAddMovie string
-
-//go:embed sql/get_user_movies.sql
-var sqlGetUserMovies string
-
-//go:embed sql/remove_user_movie.sql
-var sqlRemoveUserMovie string
+var (
+	//go:embed sql/add_user_movie.sql
+	sqlAddMovie string
+	//go:embed sql/get_user_movies.sql
+	sqlGetUserMovies string
+	//go:embed sql/remove_user_movie.sql
+	sqlRemoveUserMovie string
+	//go:embed sql/update_user_movie_status.sql
+	sqlUpdateUserMovieStatus string
+)
 
 type Repository struct {
 	database *database.Database
 }
 
-type Movie struct {
-	ID        string    `json:"id" db:"id"`
-	TMDBID    string    `json:"tmdb_id" db:"tmdb_id"`
-	IMDBID    string    `json:"imdb_id" db:"imdb_id"`
-	Name      string    `json:"name" db:"name"`
-	Overview  string    `json:"overview" db:"overview"`
-	Rating    float32   `json:"rating" db:"rating"`
-	CreatedAt time.Time `json:"created_at" db:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
-}
-
 type SavedMovie struct {
-	ID        string    `json:"id" db:"id"`
-	MovieID   string    `json:"movie_id" db:"movie_id"`
-	Name      string    `json:"name" db:"name"`
-	CreatedAt time.Time `json:"created_at" db:"created_at"`
+	ID        string             `json:"id" db:"id"`
+	MovieID   string             `json:"movie_id" db:"movie_id"`
+	Name      string             `json:"name" db:"name"`
+	Status    movies.WatchStatus `json:"status" db:"status"`
+	CreatedAt time.Time          `json:"created_at" db:"created_at"`
 }
 
 func (r *Repository) GetUserMovies(ctx context.Context, userID string) ([]SavedMovie, error) {
@@ -67,20 +60,45 @@ func (r *Repository) AddMovie(ctx context.Context, userID string, movieID string
 	return nil
 }
 
-func (r *Repository) DeleteUserMovie(ctx context.Context, userID string, movieID string) (string, error) {
-	var removedMovieID string
+func (r *Repository) DeleteUserMovie(ctx context.Context, userID string, movieID string) (*SavedMovie, error) {
+	var removed SavedMovie
 	if err := r.database.Pool.QueryRow(
 		ctx,
 		sqlRemoveUserMovie,
 		userID,
 		movieID,
-	).Scan(&removedMovieID); err != nil {
+	).Scan(
+		&removed.ID,
+		&removed.MovieID,
+		&removed.Name,
+		&removed.Status,
+		&removed.CreatedAt,
+	); err != nil {
 		err = helper.HandlePgError(err)
-		return "", err
+		return nil, err
 	}
 
-	return removedMovieID, nil
+	return &removed, nil
 }
 
-func (r *Repository) Update() {
+func (r *Repository) UpdateUserMovieStatus(ctx context.Context, userID string, movieID string, status movies.WatchStatus) (*SavedMovie, error) {
+	var updated SavedMovie
+	if err := r.database.Pool.QueryRow(
+		ctx,
+		sqlUpdateUserMovieStatus,
+		userID,
+		movieID,
+		status,
+	).Scan(
+		&updated.ID,
+		&updated.MovieID,
+		&updated.Name,
+		&updated.Status,
+		&updated.CreatedAt,
+	); err != nil {
+		err = helper.HandlePgError(err)
+		return nil, err
+	}
+
+	return &updated, nil
 }

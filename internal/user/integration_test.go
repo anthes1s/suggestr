@@ -2,29 +2,31 @@ package user_test
 
 import (
 	"context"
+	"log"
 	"testing"
 
 	"github.com/anthes1s/suggestr/internal/database"
+	mov "github.com/anthes1s/suggestr/internal/movies"
 	"github.com/anthes1s/suggestr/internal/user"
 	"github.com/anthes1s/suggestr/package/helper"
 )
 
 type User struct {
-	ID    *string
+	ID    string
 	Name  string
 	Email string
 	Hash  string
 }
 
 type Movie struct {
-	ID     *string
+	ID     string
 	TMDBID string
 	IMDBID string
 	Name   string
 }
 
 type SavedMovie struct {
-	ID      *string
+	ID      string
 	MovieID string
 	UserID  string
 }
@@ -43,18 +45,18 @@ func TestUser(t *testing.T) {
 
 	t.Run("TestAddMovie", func(t *testing.T) {
 		t.Run("should add a movie to users list", func(t *testing.T) {
-			if err = router.Service.AddMovie(ctx, *users[1].ID, *movies[1].ID); err != nil {
+			if err = router.Service.AddMovie(ctx, users[1].ID, movies[1].ID); err != nil {
 				t.Errorf("expected no error but got one: %v", err)
 			}
 
 			saved, err := getSavedMovie(ctx, infra.Database, &SavedMovie{
-				UserID:  *users[1].ID,
-				MovieID: *movies[1].ID,
+				UserID:  users[1].ID,
+				MovieID: movies[1].ID,
 			})
 			if err != nil {
 				t.Errorf("expected no error but got one: %v", err)
 			}
-			if saved.ID == nil {
+			if saved.ID == "" {
 				t.Errorf("expected an id of saved movie, but got nil")
 			}
 		})
@@ -62,10 +64,10 @@ func TestUser(t *testing.T) {
 		t.Run("should fail to save a movie", func(t *testing.T) {
 			fakeID := "this-movie-doesnt-exist"
 			invalidMovie := &Movie{
-				ID: &fakeID,
+				ID: fakeID,
 			}
 
-			if err := router.Service.AddMovie(ctx, *users[0].ID, *invalidMovie.ID); err == nil {
+			if err := router.Service.AddMovie(ctx, users[0].ID, invalidMovie.ID); err == nil {
 				t.Errorf("expected an error but got none")
 			}
 		})
@@ -73,12 +75,12 @@ func TestUser(t *testing.T) {
 
 	t.Run("TestGetUserMovies", func(t *testing.T) {
 		t.Run("should retrieve user movies", func(t *testing.T) {
-			gotMovies, err := router.Service.GetMovies(ctx, *users[0].ID)
+			gotMovies, err := router.Service.GetMovies(ctx, users[0].ID)
 			if err != nil {
 				t.Errorf("expected no error, but got one: %v", err)
 			}
 
-			wantMoviesIDs := []string{*movies[0].ID, *movies[2].ID, *movies[4].ID}
+			wantMoviesIDs := []string{movies[0].ID, movies[2].ID, movies[4].ID}
 
 			if len(gotMovies) != len(wantMoviesIDs) {
 				t.Errorf("got %v length, wanted %v instead", len(gotMovies), len(wantMoviesIDs))
@@ -94,18 +96,48 @@ func TestUser(t *testing.T) {
 
 	t.Run("TestRemoveUserMovie", func(t *testing.T) {
 		t.Run("should remove user movie", func(t *testing.T) {
-			removed, err := router.Service.RemoveMovie(ctx, *users[1].ID, *movies[1].ID)
+			removed, err := router.Service.RemoveMovie(ctx, users[0].ID, movies[0].ID)
 			if err != nil {
 				t.Errorf("expected no error but got one: %v", err)
 			}
 
-			got := removed
-			want := *movies[1].ID
+			got := removed.MovieID
+			want := movies[0].ID
 
 			if got != want {
 				t.Errorf("removed %v, but wanted to remove %v instead", got, want)
 			}
 		})
+
+		t.Run("should fail to remove non existing movie", func(t *testing.T) {})
+		t.Run("should fail to remove non saved movie", func(t *testing.T) {})
+	})
+
+	t.Run("TestUpdateMovieWatchStatus", func(t *testing.T) {
+		t.Run("should update user movie status", func(t *testing.T) {
+			got, err := router.Service.UpdateMovieStatus(ctx, users[1].ID, movies[1].ID, mov.WatchStatusFinished)
+			if err != nil {
+				t.Errorf("expected no error but got one: %v", err)
+			}
+
+			want, err := getSavedMovie(ctx, infra.Database, &SavedMovie{
+				UserID:  users[1].ID,
+				MovieID: movies[1].ID,
+			})
+			if err != nil {
+				t.Errorf("expected no error but got one: %v", err)
+			}
+
+			if got.ID != want.ID {
+				t.Errorf("expected %v got %v", want.ID, got.ID)
+			}
+
+			if got.Status != mov.WatchStatusFinished {
+				t.Errorf("expected %v got %v", mov.WatchStatusFinished, got.Status)
+			}
+		})
+
+		t.Run("should fail to update user movie status", func(t *testing.T) {})
 	})
 }
 
@@ -196,8 +228,8 @@ func seedDatabase(ctx context.Context, t testing.TB, db *database.Database) ([]M
 	}
 
 	userSavedMoviePairs := []struct {
-		UserID  *string
-		MovieID *string
+		UserID  string
+		MovieID string
 	}{
 		{users[0].ID, movies[0].ID},
 		{users[0].ID, movies[2].ID},
@@ -206,9 +238,10 @@ func seedDatabase(ctx context.Context, t testing.TB, db *database.Database) ([]M
 		{users[1].ID, movies[3].ID},
 	}
 	for _, v := range userSavedMoviePairs {
-		if err := saveMovie(ctx, db, *v.UserID, *v.MovieID); err != nil {
-			t.Fatalf("failed to seed saved movie %v for a user %v: %v", *v.MovieID, *v.UserID, err)
+		if err := saveMovie(ctx, db, v.UserID, v.MovieID); err != nil {
+			t.Fatalf("failed to seed saved movie %v for a user %v: %v", v.MovieID, v.UserID, err)
 		}
+		log.Printf("seeded user %v and movie %v", v.UserID, v.MovieID)
 	}
 
 	return movies, users

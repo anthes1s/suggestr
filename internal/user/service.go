@@ -2,6 +2,8 @@ package user
 
 import (
 	"context"
+
+	"github.com/anthes1s/suggestr/internal/movies"
 )
 
 type Service struct {
@@ -25,15 +27,22 @@ func (s *Service) AddMovie(ctx context.Context, userID string, movieID string) e
 	return nil
 }
 
-func (s *Service) RemoveMovie(ctx context.Context, userID string, movieID string) (string, error) {
-	removedMovieID, err := s.repository.DeleteUserMovie(ctx, userID, movieID)
+func (s *Service) RemoveMovie(ctx context.Context, userID, movieID string) (*SavedMovie, error) {
+	removed, err := s.repository.DeleteUserMovie(ctx, userID, movieID)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	return removedMovieID, nil
+
+	return removed, nil
 }
 
-func (s *Service) UpdateStatus() {
+func (s *Service) UpdateMovieStatus(ctx context.Context, userID string, movieID string, status movies.WatchStatus) (*SavedMovie, error) {
+	updated, err := s.repository.UpdateUserMovieStatus(ctx, userID, movieID, status)
+	if err != nil {
+		return nil, err
+	}
+
+	return updated, nil
 }
 
 func (s *Service) MarkAsWatched() {
