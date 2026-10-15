@@ -3,7 +3,6 @@ package user
 import (
 	"context"
 	_ "embed"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -12,27 +11,8 @@ import (
 	"github.com/anthes1s/suggestr/package/helper"
 )
 
-var (
-	//go:embed sql/add_user_movie.sql
-	sqlAddMovie string
-	//go:embed sql/get_user_movies.sql
-	sqlGetUserMovies string
-	//go:embed sql/remove_user_movie.sql
-	sqlRemoveUserMovie string
-	//go:embed sql/update_user_movie_status.sql
-	sqlUpdateUserMovieStatus string
-)
-
 type Repository struct {
 	database *database.Database
-}
-
-type SavedMovie struct {
-	ID        string             `json:"id" db:"id"`
-	MovieID   string             `json:"movie_id" db:"movie_id"`
-	Name      string             `json:"name" db:"name"`
-	Status    movies.WatchStatus `json:"status" db:"status"`
-	CreatedAt time.Time          `json:"created_at" db:"created_at"`
 }
 
 func (r *Repository) GetUserMovies(ctx context.Context, userID string) ([]SavedMovie, error) {
