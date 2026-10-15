@@ -85,7 +85,7 @@ CREATE TABLE junction_movie_to_genre (
   FOREIGN KEY (genre_id) REFERENCES genre(id) ON DELETE CASCADE
 );
 
-CREATE TYPE WATCH_STATUS AS ENUM('planned', 'watching', 'watched');
+CREATE TYPE WATCH_STATUS AS ENUM('planned', 'watching', 'finished');
 
 CREATE TABLE user_movie (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -93,7 +93,6 @@ CREATE TABLE user_movie (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   movie_id UUID NOT NULL REFERENCES movie(id) ON DELETE CASCADE,
   status WATCH_STATUS DEFAULT 'planned',
-  rating SMALLINT CHECK(rating BETWEEN 1 AND 10) NULL,
 
   watched_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT NOW(),

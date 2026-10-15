@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/anthes1s/suggestr/internal/movies"
 	"github.com/anthes1s/suggestr/package/cache"
 )
 
@@ -49,15 +50,29 @@ func (h *Handler) RemoveMovie(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, gin.H{
 		"data": gin.H{
-			"movie_id": removed,
+			"data": &removed,
 		},
 	})
 }
 
-func (h *Handler) UpdateStatus(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, gin.H{"message": "idi nahuy"})
+func (h *Handler) UpdateStatus(ctx *gin.Context) {
+	userID := ctx.GetString("user_id")
+	movieID := ctx.Query("movie_id")
+	status := movies.WatchStatus(ctx.Query("status"))
+
+	updated, err := h.Service.UpdateMovieStatus(ctx, userID, movieID, status)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"data": gin.H{
+			"data": &updated,
+		},
+	})
 }
 
-func (h *Handler) MarkAsWatched(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, gin.H{"message": "idi nahuy"})
+func (h *Handler) MarkAsWatched(ctx *gin.Context) {
+	ctx.JSON(http.StatusNotImplemented, gin.H{"message": "idi nahuy"})
 }
