@@ -155,7 +155,7 @@ func TestUser(t *testing.T) {
 		})
 
 		t.Run("should fail to update due to invalid watch status", func(t *testing.T) {
-			_, err := router.Service.UpdateMovieStatus(ctx, users[0].ID, movies[0].ID, "invalid-watch-status")
+			_, err := router.Service.UpdateMovieStatus(ctx, users[1].ID, movies[1].ID, "invalid-watch-status")
 			if err == nil {
 				t.Errorf("expected error but got none")
 			}
