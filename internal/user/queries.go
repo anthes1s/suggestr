@@ -1,0 +1,16 @@
+package user
+
+import (
+	_ "embed"
+)
+
+var (
+	//go:embed sql/add_user_movie.sql
+	sqlAddMovie string
+	//go:embed sql/get_user_movies.sql
+	sqlGetUserMovies string
+	//go:embed sql/remove_user_movie.sql
+	sqlRemoveUserMovie string
+	//go:embed sql/update_user_movie_status.sql
+	sqlUpdateUserMovieStatus string
+)
