@@ -48,6 +48,8 @@ func (r *Router) Register() error {
 
 	r.group.GET("/movies", r.handler.GetMovies)
 	r.group.POST("/movie", r.handler.AddMovie)
+	r.group.PATCH("/movie/status", r.handler.UpdateStatus)
+	r.group.DELETE("/movie", r.handler.RemoveMovie)
 
 	return nil
 }
