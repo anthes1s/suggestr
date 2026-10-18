@@ -66,10 +66,10 @@ func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 			PsqlEnv["POSTGRES_DB"],
 		),
 	})
-	t.Cleanup(db.Pool.Close)
 	if err != nil {
 		t.Fatalf("error occurred while initializing postgres: %v", err)
 	}
+	t.Cleanup(db.Pool.Close)
 
 	err = db.RunMigrations()
 	if err != nil {
@@ -84,15 +84,15 @@ func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	cache, err := cache.New(&cache.Config{
 		URL: fmt.Sprintf("redis://%s:%s", valkeyHost, valkeyPort.Port()),
 	})
+	if err != nil {
+		t.Fatalf("error occurred while initializing valkey: %v", err)
+	}
 	t.Cleanup(func() {
 		err = cache.Client.Close()
 		if err != nil {
 			t.Errorf("error occurred while closing the connection with valkey: %v", err)
 		}
 	})
-	if err != nil {
-		t.Fatalf("error occurred while initializing valkey: %v", err)
-	}
 
 	p := &PostgresContainer{Container: psqlC, Host: dbHost, Port: dbPort.Port()}
 	v := &ValkeyContainer{Container: valkeyC, Host: valkeyHost, Port: valkeyPort.Port()}

@@ -8,19 +8,19 @@ import (
 	"github.com/anthes1s/suggestr/package/hasher"
 )
 
-type service struct {
-	repository *repository
-	hasher     *hasher.Hasher
-	cache      *cache.Cache
+type Service struct {
+	Repository *Repository
+	Hasher     *hasher.Hasher
+	Cache      *cache.Cache
 }
 
-func (s *service) SignUp(ctx context.Context, args *SignUpRequest) (*SignUpResponse, error) {
-	hash, err := s.hasher.Generate(args.Password)
+func (s *Service) SignUp(ctx context.Context, args *SignUpRequest) (*SignUpResponse, error) {
+	hash, err := s.Hasher.Generate(args.Password)
 	if err != nil {
 		return nil, err
 	}
 
-	user, err := s.repository.CreateAndReturn(ctx, args.Name, args.Email, *hash)
+	user, err := s.Repository.CreateAndReturn(ctx, args.Name, args.Email, *hash)
 	if err != nil {
 		return nil, err
 	}
@@ -31,13 +31,13 @@ func (s *service) SignUp(ctx context.Context, args *SignUpRequest) (*SignUpRespo
 	}, nil
 }
 
-func (s *service) SignIn(ctx context.Context, args *SignInRequest) (*SignInResponse, error) {
-	user, err := s.repository.FindUserByEmail(ctx, args.Email)
+func (s *Service) SignIn(ctx context.Context, args *SignInRequest) (*SignInResponse, error) {
+	user, err := s.Repository.FindUserByEmail(ctx, args.Email)
 	if err != nil {
 		return nil, err
 	}
 
-	valid, err := s.hasher.Verify(user.Hash, args.Password)
+	valid, err := s.Hasher.Verify(user.Hash, args.Password)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +46,7 @@ func (s *service) SignIn(ctx context.Context, args *SignInRequest) (*SignInRespo
 		return nil, fmt.Errorf("invalid credentials")
 	}
 
-	sid, err := s.cache.CreateSession(ctx, &cache.SessionMetadata{
+	sid, err := s.Cache.CreateSession(ctx, &cache.SessionMetadata{
 		UserID: user.ID,
 	})
 	if err != nil {
