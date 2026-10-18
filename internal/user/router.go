@@ -9,47 +9,47 @@ import (
 )
 
 type Router struct {
-	group      *gin.RouterGroup
-	handler    *Handler
+	Group      *gin.RouterGroup
+	Handler    *Handler
 	Service    *Service
-	repository *Repository
-	middleware []gin.HandlerFunc
+	Repository *Repository
+	Middleware []gin.HandlerFunc
 }
 
 func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache) (*Router, error) {
 	user := rg.Group("/user")
 
 	repository := new(Repository{
-		database: db,
+		Database: db,
 	})
 
 	service := new(Service{
-		repository: repository,
+		Repository: repository,
 	})
 
 	handler := new(Handler{
 		Service: service,
-		cache:   cache,
+		Cache:   cache,
 	})
 
 	return &Router{
-		group:      user,
-		repository: repository,
-		handler:    handler,
+		Group:      user,
+		Repository: repository,
+		Handler:    handler,
 		Service:    service,
-		middleware: []gin.HandlerFunc{
+		Middleware: []gin.HandlerFunc{
 			middleware.Authorization(cache),
 		},
 	}, nil
 }
 
 func (r *Router) Register() error {
-	r.group.Use(r.middleware...)
+	r.Group.Use(r.Middleware...)
 
-	r.group.GET("/movies", r.handler.GetMovies)
-	r.group.POST("/movie", r.handler.AddMovie)
-	r.group.PATCH("/movie/status", r.handler.UpdateStatus)
-	r.group.DELETE("/movie", r.handler.RemoveMovie)
+	r.Group.GET("/movies", r.Handler.GetMovies)
+	r.Group.POST("/movie", r.Handler.AddMovie)
+	r.Group.PATCH("/movie/status", r.Handler.UpdateStatus)
+	r.Group.DELETE("/movie", r.Handler.RemoveMovie)
 
 	return nil
 }

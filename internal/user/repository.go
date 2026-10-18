@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	_ "embed"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -12,11 +13,11 @@ import (
 )
 
 type Repository struct {
-	database *database.Database
+	Database *database.Database
 }
 
 func (r *Repository) GetUserMovies(ctx context.Context, userID string) ([]SavedMovie, error) {
-	rows, err := r.database.Pool.Query(ctx, sqlGetUserMovies, userID)
+	rows, err := r.Database.Pool.Query(ctx, sqlGetUserMovies, userID)
 	if err != nil {
 		err = helper.HandlePgError(err)
 		return nil, err
@@ -32,7 +33,7 @@ func (r *Repository) GetUserMovies(ctx context.Context, userID string) ([]SavedM
 }
 
 func (r *Repository) AddMovie(ctx context.Context, userID string, movieID string) error {
-	if _, err := r.database.Pool.Exec(ctx, sqlAddMovie, userID, movieID); err != nil {
+	if _, err := r.Database.Pool.Exec(ctx, sqlAddMovie, userID, movieID); err != nil {
 		err = helper.HandlePgError(err)
 		return err
 	}
@@ -42,7 +43,7 @@ func (r *Repository) AddMovie(ctx context.Context, userID string, movieID string
 
 func (r *Repository) DeleteUserMovie(ctx context.Context, userID string, movieID string) (*SavedMovie, error) {
 	var removed SavedMovie
-	if err := r.database.Pool.QueryRow(
+	if err := r.Database.Pool.QueryRow(
 		ctx,
 		sqlRemoveUserMovie,
 		userID,
@@ -62,18 +63,25 @@ func (r *Repository) DeleteUserMovie(ctx context.Context, userID string, movieID
 }
 
 func (r *Repository) UpdateUserMovieStatus(ctx context.Context, userID string, movieID string, status movies.WatchStatus) (*SavedMovie, error) {
+	var watchedAt time.Time
+	if status == movies.WatchStatusFinished {
+		watchedAt = time.Now()
+	}
+
 	var updated SavedMovie
-	if err := r.database.Pool.QueryRow(
+	if err := r.Database.Pool.QueryRow(
 		ctx,
 		sqlUpdateUserMovieStatus,
 		userID,
 		movieID,
 		status,
+		watchedAt,
 	).Scan(
 		&updated.ID,
 		&updated.MovieID,
 		&updated.Name,
 		&updated.Status,
+		&updated.WatchedAt,
 		&updated.CreatedAt,
 	); err != nil {
 		err = helper.HandlePgError(err)
