@@ -1,0 +1,55 @@
+package user
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/middleware"
+)
+
+type Router struct {
+	Group      *gin.RouterGroup
+	Handler    *Handler
+	Service    *Service
+	Repository *Repository
+	Middleware []gin.HandlerFunc
+}
+
+func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache) (*Router, error) {
+	user := rg.Group("/user")
+
+	repository := new(Repository{
+		Database: db,
+	})
+
+	service := new(Service{
+		Repository: repository,
+	})
+
+	handler := new(Handler{
+		Service: service,
+		Cache:   cache,
+	})
+
+	return &Router{
+		Group:      user,
+		Repository: repository,
+		Handler:    handler,
+		Service:    service,
+		Middleware: []gin.HandlerFunc{
+			middleware.Authorization(cache),
+		},
+	}, nil
+}
+
+func (r *Router) Register() error {
+	r.Group.Use(r.Middleware...)
+
+	r.Group.GET("/movies", r.Handler.GetMovies)
+	r.Group.POST("/movie", r.Handler.AddMovie)
+	r.Group.PATCH("/movie/status", r.Handler.UpdateStatus)
+	r.Group.DELETE("/movie", r.Handler.RemoveMovie)
+
+	return nil
+}

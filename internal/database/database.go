@@ -17,7 +17,7 @@ var migrations embed.FS
 
 type Database struct {
 	Pool   *pgxpool.Pool
-	Config *Config
+	config *Config
 }
 
 type Config struct {
@@ -50,7 +50,7 @@ func New(ctx context.Context, cfg *Config) (*Database, error) {
 
 	return &Database{
 		Pool:   pool,
-		Config: cfg,
+		config: cfg,
 	}, nil
 }
 
@@ -59,7 +59,7 @@ func (db *Database) Close() {
 }
 
 func (db *Database) RunMigrations() error {
-	sql, err := sql.Open("pgx", db.Config.URL)
+	sql, err := sql.Open("pgx", db.config.URL)
 	if err != nil {
 		return err
 	}

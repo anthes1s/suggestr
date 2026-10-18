@@ -1,37 +1,36 @@
-package auth_test
+package helper
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 
-	"github.com/anthes1s/suggestr/internal/auth"
-	"github.com/anthes1s/suggestr/internal/cache"
 	"github.com/anthes1s/suggestr/internal/database"
-	"github.com/anthes1s/suggestr/internal/hasher"
-	"github.com/anthes1s/suggestr/internal/server"
+	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/hasher"
+	"github.com/anthes1s/suggestr/package/server"
 )
 
-func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
+func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	t.Helper()
 
-	server, err := initServer()
+	server, err := InitServer()
 	if err != nil {
 		t.Fatalf("error occurred while initializing server: %v", err)
 	}
 
-	psqlC, err := initPostgres(ctx)
+	psqlC, err := InitPostgres(ctx)
 	testcontainers.CleanupContainer(t, psqlC)
 	if err != nil {
 		t.Fatalf("error occurred while initializing postgres: %v", err)
 	}
 
-	valkeyC, err := initValkey(ctx)
+	valkeyC, err := InitValkey(ctx)
 	testcontainers.CleanupContainer(t, valkeyC)
 	if err != nil {
 		t.Fatalf("error occurred while initializing valkey: %v", err)
@@ -42,7 +41,7 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 		t.Fatalf("error occurred when attempting to get psql hostname: %v", err)
 	}
 
-	dbPort, err := psqlC.MappedPort(ctx, psqlPort)
+	dbPort, err := psqlC.MappedPort(ctx, PsqlPort)
 	if err != nil {
 		t.Fatalf("error occurred when attempting to get psql mapped port: %v", err)
 	}
@@ -52,7 +51,7 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 		t.Fatalf("error occurred when attempting to get valkey hostname: %v", err)
 	}
 
-	valkeyPort, err := valkeyC.MappedPort(ctx, valkeyPort)
+	valkeyPort, err := valkeyC.MappedPort(ctx, ValkeyPort)
 	if err != nil {
 		t.Fatalf("error occurred when attempting to get valkey mapped port: %v", err)
 	}
@@ -60,17 +59,17 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	db, err := database.New(ctx, &database.Config{
 		URL: fmt.Sprintf(
 			"postgres://%s:%s@%s:%s/%s?sslmode=disable",
-			psqlEnv["POSTGRES_USER"],
-			psqlEnv["POSTGRES_PASSWORD"],
+			PsqlEnv["POSTGRES_USER"],
+			PsqlEnv["POSTGRES_PASSWORD"],
 			dbHost,
 			dbPort.Port(),
-			psqlEnv["POSTGRES_DB"],
+			PsqlEnv["POSTGRES_DB"],
 		),
 	})
-	t.Cleanup(db.Pool.Close)
 	if err != nil {
 		t.Fatalf("error occurred while initializing postgres: %v", err)
 	}
+	t.Cleanup(db.Pool.Close)
 
 	err = db.RunMigrations()
 	if err != nil {
@@ -85,15 +84,15 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	cache, err := cache.New(&cache.Config{
 		URL: fmt.Sprintf("redis://%s:%s", valkeyHost, valkeyPort.Port()),
 	})
+	if err != nil {
+		t.Fatalf("error occurred while initializing valkey: %v", err)
+	}
 	t.Cleanup(func() {
 		err = cache.Client.Close()
 		if err != nil {
 			t.Errorf("error occurred while closing the connection with valkey: %v", err)
 		}
 	})
-	if err != nil {
-		t.Fatalf("error occurred while initializing valkey: %v", err)
-	}
 
 	p := &PostgresContainer{Container: psqlC, Host: dbHost, Port: dbPort.Port()}
 	v := &ValkeyContainer{Container: valkeyC, Host: valkeyHost, Port: valkeyPort.Port()}
@@ -108,11 +107,11 @@ func initInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	}
 }
 
-func initPostgres(ctx context.Context) (*testcontainers.DockerContainer, error) {
+func InitPostgres(ctx context.Context) (*testcontainers.DockerContainer, error) {
 	container, err := testcontainers.Run(
-		ctx, psqlImage,
-		testcontainers.WithExposedPorts(psqlPort),
-		testcontainers.WithEnv(psqlEnv),
+		ctx, PsqlImage,
+		testcontainers.WithExposedPorts(PsqlPort),
+		testcontainers.WithEnv(PsqlEnv),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(30*time.Second),
 		),
@@ -124,10 +123,10 @@ func initPostgres(ctx context.Context) (*testcontainers.DockerContainer, error) 
 	return container, nil
 }
 
-func initValkey(ctx context.Context) (*testcontainers.DockerContainer, error) {
+func InitValkey(ctx context.Context) (*testcontainers.DockerContainer, error) {
 	container, err := testcontainers.Run(
-		ctx, valkeyImage,
-		testcontainers.WithExposedPorts(valkeyPort),
+		ctx, ValkeyImage,
+		testcontainers.WithExposedPorts(ValkeyPort),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("Ready to accept connections").WithStartupTimeout(30*time.Second),
 		),
@@ -139,10 +138,14 @@ func initValkey(ctx context.Context) (*testcontainers.DockerContainer, error) {
 	return container, nil
 }
 
-func initServer() (*server.Server, error) {
+func InitServer() (*server.Server, error) {
+	gin.SetMode(gin.TestMode)
+	handler := gin.Default()
+
 	config := &server.ServerConfig{
-		Port: port,
-		CORS: nil,
+		Engine: handler,
+		Port:   Port,
+		CORS:   nil,
 	}
 
 	server, err := server.New(config)
@@ -151,37 +154,4 @@ func initServer() (*server.Server, error) {
 	}
 
 	return server, nil
-}
-
-func findUserByEmail(ctx context.Context, t testing.TB, db *database.Database, email string) *auth.User {
-	t.Helper()
-	var user auth.User
-
-	query := `
-		SELECT created_at, updated_at, id, name, email, hash FROM users WHERE email = $1
-	`
-
-	if err := db.Pool.QueryRow(ctx, query, email).Scan(&user.CreatedAt, &user.UpdatedAt, &user.ID, &user.Name, &user.Email, &user.Hash); err != nil {
-		t.Errorf("error occurred during scanning into a variable: %v", err)
-	}
-
-	return &user
-}
-
-func findSession(ctx context.Context, t testing.TB, c *cache.Cache, sid string) *cache.SessionMetadata {
-	t.Helper()
-
-	cmd := c.Client.Get(ctx, sid)
-
-	b, err := cmd.Bytes()
-	if err != nil {
-		t.Fatalf("error occurred while extracting bytes from valkey cmd: %v", err)
-	}
-
-	var meta cache.SessionMetadata
-	if err := json.Unmarshal(b, &meta); err != nil {
-		t.Fatalf("error occurred while unmarshaling json: %v", err)
-	}
-
-	return &meta
 }

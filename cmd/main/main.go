@@ -4,14 +4,18 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
 	"github.com/anthes1s/suggestr/internal/auth"
-	"github.com/anthes1s/suggestr/internal/cache"
 	"github.com/anthes1s/suggestr/internal/database"
-	"github.com/anthes1s/suggestr/internal/hasher"
-	"github.com/anthes1s/suggestr/internal/server"
+	"github.com/anthes1s/suggestr/internal/movies"
+	"github.com/anthes1s/suggestr/internal/user"
+	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/hasher"
+	"github.com/anthes1s/suggestr/package/server"
+	"github.com/anthes1s/suggestr/package/tmdb"
 )
 
 var (
@@ -27,7 +31,7 @@ func main() {
 }
 
 func run() error {
-	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	config := &server.ServerConfig{
@@ -64,18 +68,37 @@ func run() error {
 		return fmt.Errorf("failed to initialize cache: %v", err)
 	}
 
+	tmdb, err := tmdb.New(&http.Client{
+		Timeout: 5 * time.Second,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to initialize tmdb: %v", err)
+	}
+
 	auth, err := auth.New(server.RootGroup, db, hasher, cache)
 	if err != nil {
 		return fmt.Errorf("failed to initialize auth router: %v", err)
 	}
 
-	if err := server.RegisterRouters(auth); err != nil {
+	mov, err := movies.New(server.RootGroup, db, tmdb)
+	if err != nil {
+		return fmt.Errorf("failed to initialize movies router: %v", err)
+	}
+
+	user, err := user.New(server.RootGroup, db, cache)
+	if err != nil {
+		return fmt.Errorf("failed to initialize user router: %v", err)
+	}
+
+	if err := server.RegisterRouters(auth, mov, user); err != nil {
 		return fmt.Errorf("failed to register routers: %v", err)
 	}
 
 	if err := db.RunMigrations(); err != nil {
 		return fmt.Errorf("failed to run migrations: %v", err)
 	}
+
+	go mov.Seed(ctx)
 
 	if err := server.Run(); err != nil {
 		return fmt.Errorf("failed to launch server: %v", err)

@@ -4,22 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/anthes1s/suggestr/internal/cache"
-	"github.com/anthes1s/suggestr/internal/hasher"
+	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/hasher"
 )
 
 type Service struct {
 	Repository *Repository
 	Hasher     *hasher.Hasher
 	Cache      *cache.Cache
-}
-
-func newService(r *Repository, h *hasher.Hasher, c *cache.Cache) (*Service, error) {
-	return &Service{
-		Repository: r,
-		Hasher:     h,
-		Cache:      c,
-	}, nil
 }
 
 func (s *Service) SignUp(ctx context.Context, args *SignUpRequest) (*SignUpResponse, error) {
