@@ -7,11 +7,11 @@ import (
 )
 
 type Service struct {
-	repository *Repository
+	Repository *Repository
 }
 
 func (s *Service) GetMovies(ctx context.Context, userID string) ([]SavedMovie, error) {
-	movies, err := s.repository.GetUserMovies(ctx, userID)
+	movies, err := s.Repository.GetUserMovies(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -20,7 +20,7 @@ func (s *Service) GetMovies(ctx context.Context, userID string) ([]SavedMovie, e
 }
 
 func (s *Service) AddMovie(ctx context.Context, userID string, movieID string) error {
-	if err := s.repository.AddMovie(ctx, userID, movieID); err != nil {
+	if err := s.Repository.AddMovie(ctx, userID, movieID); err != nil {
 		return err
 	}
 
@@ -28,7 +28,7 @@ func (s *Service) AddMovie(ctx context.Context, userID string, movieID string) e
 }
 
 func (s *Service) RemoveMovie(ctx context.Context, userID, movieID string) (*SavedMovie, error) {
-	removed, err := s.repository.DeleteUserMovie(ctx, userID, movieID)
+	removed, err := s.Repository.DeleteUserMovie(ctx, userID, movieID)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +37,7 @@ func (s *Service) RemoveMovie(ctx context.Context, userID, movieID string) (*Sav
 }
 
 func (s *Service) UpdateMovieStatus(ctx context.Context, userID string, movieID string, status movies.WatchStatus) (*SavedMovie, error) {
-	updated, err := s.repository.UpdateUserMovieStatus(ctx, userID, movieID, status)
+	updated, err := s.Repository.UpdateUserMovieStatus(ctx, userID, movieID, status)
 	if err != nil {
 		return nil, err
 	}

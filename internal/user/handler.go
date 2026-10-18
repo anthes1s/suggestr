@@ -11,7 +11,7 @@ import (
 
 type Handler struct {
 	Service *Service
-	cache   *cache.Cache
+	Cache   *cache.Cache
 }
 
 func (h *Handler) GetMovies(ctx *gin.Context) {

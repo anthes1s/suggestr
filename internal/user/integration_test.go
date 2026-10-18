@@ -125,7 +125,7 @@ func TestUser(t *testing.T) {
 
 	t.Run("TestUpdateMovieWatchStatus", func(t *testing.T) {
 		t.Run("should update user movie status", func(t *testing.T) {
-			got, err := router.Service.UpdateMovieStatus(ctx, users[1].ID, movies[1].ID, mov.WatchStatusFinished)
+			got, err := router.Service.UpdateMovieStatus(ctx, users[1].ID, movies[1].ID, mov.WatchStatusWatching)
 			if err != nil {
 				t.Errorf("expected no error but got one: %v", err)
 			}
@@ -142,8 +142,25 @@ func TestUser(t *testing.T) {
 				t.Errorf("expected %v got %v", want.ID, got.ID)
 			}
 
-			if got.Status != mov.WatchStatusFinished {
-				t.Errorf("expected %v got %v", mov.WatchStatusFinished, got.Status)
+			if got.Status != mov.WatchStatusWatching {
+				t.Errorf("expected %v got %v", mov.WatchStatusWatching, got.Status)
+			}
+		})
+
+		t.Run("should update watch status and set watched_at", func(t *testing.T) {
+			got, err := router.Service.UpdateMovieStatus(ctx, users[1].ID, movies[1].ID, mov.WatchStatusFinished)
+			if err != nil {
+				t.Errorf("expected no error but got one: %v", err)
+			}
+
+			wantStatus := mov.WatchStatusFinished
+
+			if got.Status != wantStatus {
+				t.Errorf("expected status %v got status %v", got.Status, wantStatus)
+			}
+
+			if got.WatchedAt == nil {
+				t.Errorf("expected a value got nil instead")
 			}
 		})
 
