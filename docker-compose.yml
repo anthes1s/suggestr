@@ -4,13 +4,15 @@ services:
     build:
       context: .
       dockerfile: ./cmd/main/Dockerfile
-    restart: always
     environment:
       PORT: 8080
       DATABASE_URL: postgresql://admin:suggestr@postgres:5432/suggestr
       REDIS_URL: redis://valkey:6379
     depends_on:
-      - postgres
+       postgres:
+        condition: service_healthy
+       valkey:
+        condition: service_healthy
     env_file:
       - .env
     ports:
@@ -25,14 +27,28 @@ services:
       POSTGRES_PASSWORD: suggestr
       POSTGRES_USER: admin
       POSTGRES_DB: suggestr
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 1s
+      timeout: 2s
+      retries: 10
+      start_period: 1s
     ports:
       - "5432:5432"
+    volumes:
+      - psql:/var/lib/postgresql
     networks:
       - suggestr-net
 
   valkey:
     container_name: valkey
     image: valkey/valkey:9-alpine
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 1s
+      timeout: 2s
+      retries: 10
+      start_period: 1s
     ports: 
       - "6379:6379"
     networks:
@@ -40,3 +56,5 @@ services:
 
 networks:
   suggestr-net:
+volumes:
+  psql:
