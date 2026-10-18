@@ -19,8 +19,10 @@ type Router interface {
 }
 
 type ServerConfig struct {
-	Port string
-	CORS *cors.Config
+	Server *http.Server
+	Engine *gin.Engine
+	Port   string
+	CORS   *cors.Config
 }
 
 type Server struct {
@@ -31,25 +33,31 @@ type Server struct {
 }
 
 func New(config *ServerConfig) (*Server, error) {
+	if config.Engine == nil {
+		config.Engine = gin.Default()
+	}
 
-	engine := gin.Default()
+	if config.Server == nil {
+		config.Server = &http.Server{
+			Handler:           config.Engine,
+			Addr:              fmt.Sprintf(":%s", os.Getenv("PORT")),
+			ReadHeaderTimeout: 1 * time.Second,
+		}
+	}
 
-	root := engine.Group("/api/v1")
+	root := config.Engine.Group("/api/v1")
 
 	if config.CORS != nil {
-		engine.Use(cors.New(*config.CORS))
+		config.Engine.Use(cors.New(*config.CORS))
 	}
 
 	if config.CORS == nil {
-		engine.Use(cors.Default())
+		config.Engine.Use(cors.Default())
 	}
 
 	return &Server{
-		Server: &http.Server{
-			Addr:    fmt.Sprintf(":%v", config.Port),
-			Handler: engine,
-		},
-		Engine:    engine,
+		Server:    config.Server,
+		Engine:    config.Engine,
 		Config:    config,
 		RootGroup: root,
 	}, nil
