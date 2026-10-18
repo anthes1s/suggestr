@@ -22,6 +22,9 @@ func TestAuth(t *testing.T) {
 	}
 
 	t.Run("TestSignUp", func(t *testing.T) {
+		t.Run("should create new user (through gin.TestContext)", func(t *testing.T) {
+		})
+
 		t.Run("should create new user", func(t *testing.T) {
 			argsNewUser := &auth.SignUpRequest{
 				Name:     "new_testing_user",

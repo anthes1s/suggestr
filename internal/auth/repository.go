@@ -11,13 +11,13 @@ import (
 	"github.com/anthes1s/suggestr/internal/database"
 )
 
-type repository struct {
-	database *database.Database
+type Repository struct {
+	Database *database.Database
 }
 
-func (r *repository) CreateAndReturn(ctx context.Context, name string, email string, hash string) (*User, error) {
+func (r *Repository) CreateAndReturn(ctx context.Context, name string, email string, hash string) (*User, error) {
 	var user User
-	if err := r.database.Pool.QueryRow(
+	if err := r.Database.Pool.QueryRow(
 		ctx,
 		sqlCreateAndReturnUser,
 		name, email, hash,
@@ -35,9 +35,9 @@ func (r *repository) CreateAndReturn(ctx context.Context, name string, email str
 	return &user, nil
 }
 
-func (r *repository) FindUserByEmail(ctx context.Context, email string) (*User, error) {
+func (r *Repository) FindUserByEmail(ctx context.Context, email string) (*User, error) {
 	var user User
-	if err := r.database.Pool.QueryRow(
+	if err := r.Database.Pool.QueryRow(
 		ctx,
 		sqlFindUser,
 		email,
