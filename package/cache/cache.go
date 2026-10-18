@@ -49,3 +49,23 @@ func (r *Cache) CreateSession(ctx context.Context, metadata *SessionMetadata) (*
 
 	return &sid, nil
 }
+
+func (r *Cache) GetSession(ctx context.Context, sid string) (*SessionMetadata, error) {
+	cmd := r.Client.Get(ctx, sid)
+
+	if err := cmd.Err(); err != nil {
+		return nil, err
+	}
+
+	bytes, err := cmd.Bytes()
+	if err != nil {
+		return nil, err
+	}
+
+	var meta SessionMetadata
+	if err := json.Unmarshal(bytes, &meta); err != nil {
+		return nil, err
+	}
+
+	return &meta, nil
+}

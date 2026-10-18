@@ -5,36 +5,14 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/anthes1s/suggestr/internal/database"
 )
 
-//go:embed sql/create_user.sql
-var sqlCreateAndReturnUser string
-
-//go:embed sql/find_user_by_email.sql
-var sqlFindUser string
-
 type Repository struct {
 	Database *database.Database
-}
-
-type User struct {
-	CreatedAt time.Time `json:"created_at" db:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
-	ID        string    `json:"id" db:"id"`
-	Name      string    `json:"name" db:"name"`
-	Email     string    `json:"email" db:"email"`
-	Hash      string    `json:"hash" db:"hash"`
-}
-
-func newRepository(db *database.Database) (*Repository, error) {
-	return &Repository{
-		Database: db,
-	}, nil
 }
 
 func (r *Repository) CreateAndReturn(ctx context.Context, name string, email string, hash string) (*User, error) {

@@ -1,12 +1,12 @@
-package auth_test
+package helper
 
 import (
 	"github.com/testcontainers/testcontainers-go"
 
-	"github.com/anthes1s/suggestr/internal/cache"
 	"github.com/anthes1s/suggestr/internal/database"
-	"github.com/anthes1s/suggestr/internal/hasher"
-	"github.com/anthes1s/suggestr/internal/server"
+	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/hasher"
+	"github.com/anthes1s/suggestr/package/server"
 )
 
 type Infrastructure struct {
