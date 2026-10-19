@@ -1,6 +1,10 @@
 package reviews
 
-import "github.com/gin-gonic/gin"
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/anthes1s/suggestr/internal/database"
+)
 
 type Router struct {
 	Group      *gin.RouterGroup
@@ -9,7 +13,28 @@ type Router struct {
 	Repository *Repository
 }
 
-func New() {}
+func New(rg *gin.RouterGroup, db *database.Database) (*Router, error) {
+	g := rg.Group("review")
+
+	r := new(Repository{
+		Database: db,
+	})
+
+	s := new(Service{
+		Repository: r,
+	})
+
+	h := new(Handler{
+		Service: s,
+	})
+
+	return &Router{
+		Group:      g,
+		Repository: r,
+		Handler:    h,
+		Service:    s,
+	}, nil
+}
 
 func (r *Router) Register() error {
 	return nil
