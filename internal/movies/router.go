@@ -2,6 +2,7 @@ package movies
 
 import (
 	"context"
+	"log"
 
 	"github.com/gin-gonic/gin"
 
@@ -46,5 +47,11 @@ func (r *Router) Register() error {
 
 // TODO: Remove as soon as proper producer is written
 func (r *Router) Seed(ctx context.Context) {
-	r.Service.seed(ctx)
+	errChannel := r.Service.seed(ctx)
+
+	go func() {
+		for err := range errChannel {
+			log.Printf("error occurred during seeding: %v", err)
+		}
+	}()
 }
