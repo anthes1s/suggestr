@@ -4,5 +4,9 @@ import (
 	_ "embed"
 )
 
-//go:embed sql/create_review.sql
-var sqlCreateReview string
+var (
+	//go:embed sql/create_review.sql
+	sqlCreateReview string
+	//go:embed sql/remove_review.sql
+	sqlRemoveReview string
+)

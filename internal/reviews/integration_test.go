@@ -24,6 +24,7 @@ type Movie struct {
 }
 
 type Review struct {
+	ID      string
 	UserID  string
 	MovieID string
 	Text    string
@@ -85,7 +86,7 @@ func TestReview(t *testing.T) {
 		t.Run("should fail to create a review for non existing movie", func(t *testing.T) {
 			r := &Review{
 				UserID:  seededUsers[0].ID,
-				MovieID: seededMovies[0].ID,
+				MovieID: "fake-movie-id",
 				Text:    "i like it",
 				Rating:  6,
 			}
@@ -108,6 +109,62 @@ func TestReview(t *testing.T) {
 			}
 		})
 	})
+
+	t.Run("TestRemoveReview", func(t *testing.T) {
+		t.Run("should remove existing review", func(t *testing.T) {
+			r := &Review{
+				UserID:  seededUsers[0].ID,
+				MovieID: seededMovies[4].ID,
+				Text:    "i hate it",
+				Rating:  10,
+			}
+
+			want, err := createReview(ctx, infra.Database, r)
+			if err != nil {
+				t.Fatalf("failed to create review: %v", err)
+			}
+
+			got, err := router.Service.RemoveReview(ctx, r.UserID, r.MovieID)
+			if err != nil {
+				t.Errorf("expected no error but got one: %v", err)
+			}
+
+			if got.ID != want.ID || got.UserID != want.UserID || got.MovieID != want.MovieID {
+				t.Errorf("unexpented error, invalid review removed")
+			}
+		})
+
+		t.Run("should fail to remove non-existing review", func(t *testing.T) {
+			r := &Review{
+				UserID:  "fake-user-id",
+				MovieID: "fake-movie-id",
+			}
+
+			_, err := router.Service.RemoveReview(ctx, r.UserID, r.MovieID)
+			if err == nil {
+				t.Errorf("expected error but got none")
+			}
+		})
+	})
+
+	t.Run("TestEditReview", func(t *testing.T) {})
+}
+
+func createReview(ctx context.Context, db *database.Database, review *Review) (*Review, error) {
+	query := `
+		INSERT INTO review (user_id, movie_id, text, rating) VALUES ($1, $2, $3, $4) RETURNING id, user_id, movie_id, text, rating
+	`
+
+	var r Review
+	if err := db.Pool.QueryRow(
+		ctx, query, review.UserID, review.MovieID, review.Text, review.Rating,
+	).Scan(
+		&r.ID, &r.UserID, &r.MovieID, &r.Text, &r.Rating,
+	); err != nil {
+		return nil, err
+	}
+
+	return &r, nil
 }
 
 func createUser(ctx context.Context, db *database.Database, user *User) (*User, error) {
@@ -116,7 +173,11 @@ func createUser(ctx context.Context, db *database.Database, user *User) (*User, 
 	`
 
 	var gotUser User
-	if err := db.Pool.QueryRow(ctx, query, user.Name, user.Email, user.Hash).Scan(&gotUser.ID, &gotUser.Name, &gotUser.Email, &gotUser.Hash); err != nil {
+	if err := db.Pool.QueryRow(
+		ctx, query, user.Name, user.Email, user.Hash,
+	).Scan(
+		&gotUser.ID, &gotUser.Name, &gotUser.Email, &gotUser.Hash,
+	); err != nil {
 		return nil, err
 	}
 
