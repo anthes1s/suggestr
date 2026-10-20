@@ -37,6 +37,11 @@ services:
       - "5432:5432"
     volumes:
       - psql:/var/lib/postgresql
+      - ./internal/database/local_dev.dump:/seed/local_dev.dump:ro
+    configs:
+      - source: restore_dump
+        target: /docker-entrypoint-initdb.d/10-restore.sh
+        mode: 0755
     networks:
       - suggestr-net
 
@@ -53,7 +58,12 @@ services:
       - "6379:6379"
     networks:
       - suggestr-net
-
+configs:
+  restore_dump:
+    content: |
+      #!/bin/sh
+      set -e
+      pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --no-owner --exit-on-error /seed/local_dev.dump
 networks:
   suggestr-net:
 volumes:

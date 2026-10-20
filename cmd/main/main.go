@@ -104,8 +104,6 @@ func run() error {
 		return fmt.Errorf("failed to run migrations: %v", err)
 	}
 
-	go mov.Seed(ctx)
-
 	if err := server.Run(); err != nil {
 		return fmt.Errorf("failed to launch server: %v", err)
 	}
