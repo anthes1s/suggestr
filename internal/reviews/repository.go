@@ -12,7 +12,7 @@ type Repository struct {
 }
 
 func (r *Repository) Create(ctx context.Context, userID string, movieID string, text string, rating int) (*Review, error) {
-	review, err := r.queryAndReturnReview(ctx, sqlCreateReview, userID, movieID, text, rating)
+	review, err := r.query(ctx, sqlCreateReview, userID, movieID, text, rating)
 	if err != nil {
 		return nil, err
 	}
@@ -21,7 +21,7 @@ func (r *Repository) Create(ctx context.Context, userID string, movieID string, 
 }
 
 func (r *Repository) Remove(ctx context.Context, userID string, movieID string) (*Review, error) {
-	review, err := r.queryAndReturnReview(ctx, sqlRemoveReview, userID, movieID)
+	review, err := r.query(ctx, sqlRemoveReview, userID, movieID)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +30,7 @@ func (r *Repository) Remove(ctx context.Context, userID string, movieID string) 
 }
 
 func (r *Repository) Edit(ctx context.Context, userID string, movieID string, text string, rating int) (*Review, error) {
-	review, err := r.queryAndReturnReview(ctx, sqlEditReview, userID, movieID, text, rating)
+	review, err := r.query(ctx, sqlEditReview, userID, movieID, text, rating)
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +38,7 @@ func (r *Repository) Edit(ctx context.Context, userID string, movieID string, te
 	return review, nil
 }
 
-func (r *Repository) queryAndReturnReview(ctx context.Context, query string, args ...any) (*Review, error) {
+func (r *Repository) query(ctx context.Context, query string, args ...any) (*Review, error) {
 	var review Review
 
 	if err := r.Database.Pool.QueryRow(
