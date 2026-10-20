@@ -273,7 +273,6 @@ func seedDatabase(ctx context.Context, t testing.TB, db *database.Database) ([]M
 		{users[0].ID, movies[0].ID},
 		{users[0].ID, movies[2].ID},
 		{users[0].ID, movies[4].ID},
-		{users[1].ID, movies[1].ID},
 		{users[1].ID, movies[3].ID},
 	}
 	for _, v := range userSavedMoviePairs {
