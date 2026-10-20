@@ -25,3 +25,12 @@ func (s *Service) RemoveReview(ctx context.Context, userID string, movieID strin
 
 	return review, nil
 }
+
+func (s *Service) EditReview(ctx context.Context, userID string, movieID string, text string, rating int) (*Review, error) {
+	review, err := s.Repository.Edit(ctx, userID, movieID, text, rating)
+	if err != nil {
+		return nil, err
+	}
+
+	return review, nil
+}
