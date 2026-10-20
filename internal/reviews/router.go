@@ -14,7 +14,7 @@ type Router struct {
 }
 
 func New(rg *gin.RouterGroup, db *database.Database) (*Router, error) {
-	g := rg.Group("review")
+	g := rg.Group("/review")
 
 	r := new(Repository{
 		Database: db,
@@ -37,5 +37,7 @@ func New(rg *gin.RouterGroup, db *database.Database) (*Router, error) {
 }
 
 func (r *Router) Register() error {
+	r.Group.POST("/", r.Handler.Create)
+	r.Group.DELETE("/", r.Handler.Remove)
 	return nil
 }

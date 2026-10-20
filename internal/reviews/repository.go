@@ -36,3 +36,27 @@ func (r *Repository) Create(ctx context.Context, userID string, movieID string, 
 
 	return &review, nil
 }
+
+func (r *Repository) Remove(ctx context.Context, userID string, movieID string) (*Review, error) {
+	var review Review
+
+	if err := r.Database.Pool.QueryRow(
+		ctx,
+		sqlRemoveReview,
+		userID,
+		movieID,
+	).Scan(
+		&review.ID,
+		&review.UserID,
+		&review.MovieID,
+		&review.Text,
+		&review.Rating,
+		&review.CreatedAt,
+		&review.UpdatedAt,
+	); err != nil {
+		err = helper.HandlePgError(err)
+		return nil, err
+	}
+
+	return &review, nil
+}
