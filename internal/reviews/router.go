@@ -38,6 +38,7 @@ func New(rg *gin.RouterGroup, db *database.Database) (*Router, error) {
 
 func (r *Router) Register() error {
 	r.Group.POST("/", r.Handler.Create)
+	r.Group.PATCH("/", r.Handler.Edit)
 	r.Group.DELETE("/", r.Handler.Remove)
 	return nil
 }
