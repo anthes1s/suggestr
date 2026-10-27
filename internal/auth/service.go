@@ -45,7 +45,7 @@ func (s *Service) SignIn(ctx context.Context, args *SignInRequest) (*SignInRespo
 
 	valid, err := s.Hasher.Verify(user.Hash, args.Password)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("invalid credentials")
 	}
 
 	if !valid {
@@ -56,7 +56,7 @@ func (s *Service) SignIn(ctx context.Context, args *SignInRequest) (*SignInRespo
 		UserID: user.ID,
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("unexpected error")
 	}
 
 	return &SignInResponse{
