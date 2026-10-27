@@ -41,7 +41,8 @@ func New(s *gin.RouterGroup, db *database.Database, hasher *hasher.Hasher, cache
 }
 
 func (r *Router) Register() error {
-	r.Group.POST("signin", r.Handler.SignIn)
-	r.Group.POST("signup", r.Handler.SignUp)
+	r.Group.POST("/signin", r.Handler.SignIn)
+	r.Group.POST("/signup", r.Handler.SignUp)
+	r.Group.GET("/unique", r.Handler.CheckUniqueEmail)
 	return nil
 }
