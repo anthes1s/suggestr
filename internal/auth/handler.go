@@ -73,3 +73,15 @@ func (h *Handler) SignUp(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusCreated, gin.H{"data": &res})
 }
+
+func (h *Handler) CheckUniqueEmail(ctx *gin.Context) {
+	email := ctx.Query("email")
+
+	unique, err := h.Service.CheckUniqueEmail(ctx, email)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"data": gin.H{"unique": unique}})
+}
