@@ -9,7 +9,6 @@ import (
 
 	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/internal/movies"
-	"github.com/anthes1s/suggestr/package/helper"
 )
 
 type Repository struct {
@@ -19,13 +18,11 @@ type Repository struct {
 func (r *Repository) GetUserMovies(ctx context.Context, userID string) ([]SavedMovie, error) {
 	rows, err := r.Database.Pool.Query(ctx, sqlGetUserMovies, userID)
 	if err != nil {
-		err = helper.HandlePgError(err)
 		return nil, err
 	}
 
 	movies, err := pgx.CollectRows(rows, pgx.RowToStructByName[SavedMovie])
 	if err != nil {
-		err = helper.HandlePgError(err)
 		return nil, err
 	}
 
@@ -34,7 +31,6 @@ func (r *Repository) GetUserMovies(ctx context.Context, userID string) ([]SavedM
 
 func (r *Repository) AddMovie(ctx context.Context, userID string, movieID string) error {
 	if _, err := r.Database.Pool.Exec(ctx, sqlAddMovie, userID, movieID); err != nil {
-		err = helper.HandlePgError(err)
 		return err
 	}
 
@@ -55,7 +51,6 @@ func (r *Repository) DeleteUserMovie(ctx context.Context, userID string, movieID
 		&removed.Status,
 		&removed.CreatedAt,
 	); err != nil {
-		err = helper.HandlePgError(err)
 		return nil, err
 	}
 
@@ -84,7 +79,6 @@ func (r *Repository) UpdateUserMovieStatus(ctx context.Context, userID string, m
 		&updated.WatchedAt,
 		&updated.CreatedAt,
 	); err != nil {
-		err = helper.HandlePgError(err)
 		return nil, err
 	}
 

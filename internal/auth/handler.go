@@ -19,8 +19,7 @@ type SignUpRequest struct {
 }
 
 type SignUpResponse struct {
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	SID string `json:"sid"`
 }
 
 type SignInRequest struct {

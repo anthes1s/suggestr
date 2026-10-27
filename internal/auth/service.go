@@ -25,9 +25,15 @@ func (s *Service) SignUp(ctx context.Context, args *SignUpRequest) (*SignUpRespo
 		return nil, err
 	}
 
+	sid, err := s.Cache.CreateSession(ctx, &cache.SessionMetadata{
+		UserID: user.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &SignUpResponse{
-		Name:  user.Name,
-		Email: user.Email,
+		SID: *sid,
 	}, nil
 }
 

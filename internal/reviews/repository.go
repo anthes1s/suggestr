@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/anthes1s/suggestr/internal/database"
-	"github.com/anthes1s/suggestr/package/helper"
 )
 
 type Repository struct {
@@ -54,7 +53,6 @@ func (r *Repository) query(ctx context.Context, query string, args ...any) (*Rev
 		&review.CreatedAt,
 		&review.UpdatedAt,
 	); err != nil {
-		err = helper.HandlePgError(err)
 		return nil, err
 	}
 

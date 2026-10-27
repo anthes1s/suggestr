@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 
 	"github.com/anthes1s/suggestr/internal/database"
-	"github.com/anthes1s/suggestr/package/helper"
 )
 
 type Repository struct {
@@ -15,7 +14,6 @@ type Repository struct {
 
 func (r *Repository) createRaw(ctx context.Context, tmdbID string, imdbID string, raw json.RawMessage) error {
 	if _, err := r.database.Pool.Exec(ctx, sqlCreateRaw, tmdbID, imdbID, raw); err != nil {
-		err = helper.HandlePgError(err)
 		return err
 	}
 	return nil

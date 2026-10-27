@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/anthes1s/suggestr/internal/database"
@@ -24,12 +26,15 @@ func (r *Repository) CreateAndReturn(ctx context.Context, name string, email str
 	).Scan(
 		&user.CreatedAt, &user.UpdatedAt, &user.ID, &user.Name, &user.Email,
 	); err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr); pgErr.Code == "23505" {
-			return nil, fmt.Errorf("user already exists")
+		if pgerr, ok := errors.AsType[*pgconn.PgError](err); ok {
+			switch pgerr.Code {
+			case pgerrcode.UniqueViolation:
+				return nil, fmt.Errorf("user with such email already exist")
+			default:
+				return nil, err
+			}
 		}
-
-		return nil, fmt.Errorf("error occurred when trying to write a user to the database: %w", err)
+		return nil, err
 	}
 
 	return &user, nil
@@ -44,7 +49,11 @@ func (r *Repository) FindUserByEmail(ctx context.Context, email string) (*User, 
 	).Scan(
 		&user.ID, &user.Name, &user.Email, &user.Hash, &user.CreatedAt, &user.UpdatedAt,
 	); err != nil {
-		return nil, fmt.Errorf("error occurred when trying to read a user from a database: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("invalid credentials")
+		}
+
+		return nil, err
 	}
 
 	return &user, nil
