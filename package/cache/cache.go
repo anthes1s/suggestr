@@ -51,7 +51,7 @@ func (r *Cache) CreateSession(ctx context.Context, metadata *SessionMetadata) (*
 }
 
 func (r *Cache) GetSession(ctx context.Context, sid string) (*SessionMetadata, error) {
-	cmd := r.Client.Get(ctx, sid)
+	cmd := r.Client.GetEx(ctx, sid, r.Config.TTL)
 
 	if err := cmd.Err(); err != nil {
 		return nil, err
