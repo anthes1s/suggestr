@@ -63,3 +63,16 @@ func (s *Service) SignIn(ctx context.Context, args *SignInRequest) (*SignInRespo
 		SID: *sid,
 	}, nil
 }
+
+func (s *Service) CheckUniqueEmail(ctx context.Context, email string) (bool, error) {
+	user, err := s.Repository.FindUserByEmail(ctx, email)
+	if user == nil {
+		return true, nil
+	}
+
+	if err != nil {
+		return true, err
+	}
+
+	return false, nil
+}

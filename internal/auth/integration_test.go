@@ -39,8 +39,11 @@ func TestAuth(t *testing.T) {
 
 			userFound := findUserByEmail(ctx, t, infra.Database, argsNewUser.Email)
 
-			got := res.Email
-			want := userFound.Email
+			got := res.SID
+			want, ok := sessionExists(ctx, t, infra.Cache, res.SID)
+			if !ok {
+				t.Fatalf("failed to get session id")
+			}
 
 			if got != want {
 				t.Errorf("got %q want %q", got, want)
@@ -108,6 +111,36 @@ func TestAuth(t *testing.T) {
 			}
 		})
 	})
+
+	t.Run("TestCheckUniqueEmail", func(t *testing.T) {
+		t.Run("should return true", func(t *testing.T) {
+			unique, err := router.Service.CheckUniqueEmail(ctx, "unique_email@suggestr.com")
+			if err != nil {
+				t.Fatalf("failed to check unique email")
+			}
+
+			got := unique
+			want := true
+
+			if got != want {
+				t.Errorf("expected email to be unique")
+			}
+		})
+
+		t.Run("should return false", func(t *testing.T) {
+			unique, err := router.Service.CheckUniqueEmail(ctx, "new_testing_email@suggestr.com")
+			if err != nil {
+				t.Fatalf("failed to check unique email")
+			}
+
+			got := unique
+			want := false
+
+			if got != want {
+				t.Errorf("expected email to be not unique")
+			}
+		})
+	})
 }
 
 func findUserByEmail(ctx context.Context, t testing.TB, db *database.Database, email string) *auth.User {
@@ -141,4 +174,18 @@ func findSession(ctx context.Context, t testing.TB, c *cache.Cache, sid string) 
 	}
 
 	return &meta
+}
+
+func sessionExists(ctx context.Context, t testing.TB, c *cache.Cache, sid string) (string, bool) {
+	t.Helper()
+
+	cmd := c.Client.Get(ctx, sid)
+
+	_, err := cmd.Bytes()
+	if err != nil {
+		t.Fatalf("error occurred while extracting bytes from valkey cmd: %v", err)
+		return "", false
+	}
+
+	return sid, true
 }
