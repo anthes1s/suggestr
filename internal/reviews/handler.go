@@ -18,8 +18,8 @@ func (h *Handler) Create(ctx *gin.Context) {
 	json, err := helper.GetJSON[CreateReviewRequest](ctx)
 	if err != nil {
 		ctx.JSON(
-			http.StatusBadRequest,
-			gin.H{"error": err.Error()},
+			http.StatusInternalServerError,
+			gin.H{"error": "unexpected error occurred"},
 		)
 		return
 	}
@@ -28,7 +28,7 @@ func (h *Handler) Create(ctx *gin.Context) {
 	if err != nil {
 		ctx.JSON(
 			http.StatusBadRequest,
-			gin.H{"error": err.Error()},
+			gin.H{"error": "failed to create review"},
 		)
 		return
 

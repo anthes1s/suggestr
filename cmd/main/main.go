@@ -91,7 +91,7 @@ func run() error {
 		return fmt.Errorf("failed to initialize user router: %v", err)
 	}
 
-	rev, err := reviews.New(server.RootGroup, db)
+	rev, err := reviews.New(server.RootGroup, db, cache)
 	if err != nil {
 		return fmt.Errorf("failed to initialize reviews router: %v", err)
 	}

@@ -13,7 +13,7 @@ type Router struct {
 	Handler    *Handler
 	Service    *Service
 	Repository *Repository
-	Middleware []gin.HandlerFunc
+	Middleware gin.HandlersChain
 }
 
 func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache) (*Router, error) {
