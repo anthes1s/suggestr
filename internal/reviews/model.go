@@ -11,3 +11,13 @@ type Review struct {
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
+
+type CreateReviewRequest struct {
+	Text   string `json:"text"`
+	Rating int    `json:"rating"`
+}
+
+type EditReviewRequest struct {
+	Text   string `json:"text"`
+	Rating int    `json:"rating"`
+}

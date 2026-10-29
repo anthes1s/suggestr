@@ -12,16 +12,6 @@ type Handler struct {
 	Service *Service
 }
 
-type CreateReviewRequest struct {
-	Text   string `json:"text"`
-	Rating int    `json:"rating"`
-}
-
-type EditReviewRequest struct {
-	Text   string `json:"text"`
-	Rating int    `json:"rating"`
-}
-
 func (h *Handler) Create(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
 	movieID := ctx.Query("movie_id")
