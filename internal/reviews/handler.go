@@ -15,11 +15,12 @@ type Handler struct {
 func (h *Handler) Create(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
 	movieID := ctx.Query("movie_id")
+
 	json, err := helper.GetJSON[CreateReviewRequest](ctx)
 	if err != nil {
 		ctx.JSON(
 			http.StatusInternalServerError,
-			gin.H{"error": "unexpected error occurred"},
+			gin.H{"error": "unexpected error occurred", "details": err.Error()},
 		)
 		return
 	}
@@ -28,7 +29,7 @@ func (h *Handler) Create(ctx *gin.Context) {
 	if err != nil {
 		ctx.JSON(
 			http.StatusBadRequest,
-			gin.H{"error": "failed to create review"},
+			gin.H{"error": "failed to create review", "details": err.Error()},
 		)
 		return
 
@@ -48,7 +49,7 @@ func (h *Handler) Remove(ctx *gin.Context) {
 	if err != nil {
 		ctx.JSON(
 			http.StatusBadRequest,
-			gin.H{"error": err.Error()},
+			gin.H{"error": "failed to remove a review", "details": err.Error()},
 		)
 	}
 
@@ -60,18 +61,23 @@ func (h *Handler) Remove(ctx *gin.Context) {
 func (h *Handler) Edit(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
 	movieID := ctx.Query("movie_id")
+
 	json, err := helper.GetJSON[EditReviewRequest](ctx)
-	ctx.JSON(
-		http.StatusBadRequest,
-		gin.H{"error": err.Error()},
-	)
+	if err != nil {
+		ctx.JSON(
+			http.StatusBadRequest,
+			gin.H{"error": "unexpected error occurred", "details": err.Error()},
+		)
+		return
+	}
 
 	res, err := h.Service.EditReview(ctx, userID, movieID, json.Text, json.Rating)
 	if err != nil {
 		ctx.JSON(
 			http.StatusBadRequest,
-			gin.H{"error": err.Error()},
+			gin.H{"error": "failed to edit a review", "details": err.Error()},
 		)
+		return
 	}
 
 	ctx.JSON(
