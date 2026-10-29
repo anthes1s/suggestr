@@ -81,7 +81,7 @@ func run() error {
 		return fmt.Errorf("failed to initialize auth router: %v", err)
 	}
 
-	mov, err := movies.New(server.RootGroup, db, tmdb)
+	mov, err := movies.New(server.RootGroup, db, tmdb, cache)
 	if err != nil {
 		return fmt.Errorf("failed to initialize movies router: %v", err)
 	}
