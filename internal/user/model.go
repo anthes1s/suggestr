@@ -7,10 +7,13 @@ import (
 )
 
 type SavedMovie struct {
-	ID        string             `json:"id" db:"id"`
-	MovieID   string             `json:"movie_id" db:"movie_id"`
-	Name      string             `json:"name" db:"name"`
-	Status    movies.WatchStatus `json:"status" db:"status"`
-	WatchedAt *time.Time         `json:"watched_at" db:"watched_at"`
-	CreatedAt time.Time          `json:"created_at" db:"created_at"`
+	ID         string             `json:"id" db:"id"`
+	MovieID    string             `json:"movie_id" db:"movie_id"`
+	Name       string             `json:"name" db:"name"`
+	Poster     string             `json:"poster" db:"poster"`
+	Status     movies.WatchStatus `json:"status" db:"status"`
+	UserReview *string            `json:"user_review" db:"user_review"`
+	UserRating *int               `json:"user_rating" db:"user_rating"`
+	WatchedAt  *time.Time         `json:"watched_at" db:"watched_at"`
+	CreatedAt  time.Time          `json:"created_at" db:"created_at"`
 }
