@@ -15,6 +15,24 @@ type Repository struct {
 	Database *database.Database
 }
 
+func (r *Repository) GetUserProfile(ctx context.Context, userID string) (*User, error) {
+	var user User
+	if err := r.Database.Pool.QueryRow(
+		ctx,
+		sqlGetUserProfile,
+		userID,
+	).Scan(
+		&user.ID,
+		&user.Avatar,
+		&user.Email,
+		&user.CreatedAt,
+	); err != nil {
+		return nil, err
+	}
+
+	return &user, nil
+}
+
 func (r *Repository) GetUserMovies(ctx context.Context, userID string) ([]SavedMovie, error) {
 	rows, err := r.Database.Pool.Query(ctx, sqlGetUserMovies, userID)
 	if err != nil {

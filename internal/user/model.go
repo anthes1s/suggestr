@@ -6,6 +6,13 @@ import (
 	"github.com/anthes1s/suggestr/internal/movies"
 )
 
+type User struct {
+	ID        string    `json:"id" db:"id"`
+	Avatar    *string   `json:"avatar" db:"avatar"`
+	Email     string    `json:"email" db:"email"`
+	CreatedAt time.Time `json:"created_at" db:"created_at"`
+}
+
 type SavedMovie struct {
 	ID         string             `json:"id" db:"id"`
 	MovieID    string             `json:"movie_id" db:"movie_id"`

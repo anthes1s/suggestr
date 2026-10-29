@@ -10,6 +10,15 @@ type Service struct {
 	Repository *Repository
 }
 
+func (s *Service) GetUserProfile(ctx context.Context, userID string) (*User, error) {
+	user, err := s.Repository.GetUserProfile(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
+}
+
 func (s *Service) GetMovies(ctx context.Context, userID string) ([]SavedMovie, error) {
 	movies, err := s.Repository.GetUserMovies(ctx, userID)
 	if err != nil {

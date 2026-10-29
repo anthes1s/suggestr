@@ -13,4 +13,6 @@ var (
 	sqlRemoveUserMovie string
 	//go:embed sql/update_user_movie_status.sql
 	sqlUpdateUserMovieStatus string
+	//go:embed sql/get_user_profile.sql
+	sqlGetUserProfile string
 )

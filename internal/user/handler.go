@@ -14,6 +14,18 @@ type Handler struct {
 	Cache   *cache.Cache
 }
 
+func (h *Handler) GetUserProfile(ctx *gin.Context) {
+	userID := ctx.GetString("user_id")
+
+	res, err := h.Service.GetUserProfile(ctx, userID)
+	if err != nil {
+		ctx.JSON(http.StatusNotFound, gin.H{"error": "user was not found", "details": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"data": &res})
+}
+
 func (h *Handler) GetMovies(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
 
