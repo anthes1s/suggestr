@@ -43,6 +43,7 @@ func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache) (*Route
 func (r *Router) Register() error {
 	r.Group.Use(r.Middleware...)
 
+	r.Group.GET("/", r.Handler.Get)
 	r.Group.POST("/", r.Handler.Create)
 	r.Group.PATCH("/", r.Handler.Edit)
 	r.Group.DELETE("/", r.Handler.Remove)

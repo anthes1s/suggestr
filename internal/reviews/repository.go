@@ -3,11 +3,27 @@ package reviews
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/anthes1s/suggestr/internal/database"
 )
 
 type Repository struct {
 	Database *database.Database
+}
+
+func (r *Repository) GetAllByMovieID(ctx context.Context, movieID string) ([]Review, error) {
+	rows, err := r.Database.Pool.Query(ctx, sqlGetAllByMovieID, movieID)
+	if err != nil {
+		return nil, err
+	}
+
+	reviews, err := pgx.CollectRows(rows, pgx.RowToStructByName[Review])
+	if err != nil {
+		return nil, err
+	}
+
+	return reviews, nil
 }
 
 func (r *Repository) Create(ctx context.Context, userID string, movieID string, text string, rating int) (*Review, error) {

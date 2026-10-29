@@ -11,4 +11,6 @@ var (
 	sqlRemoveReview string
 	//go:embed sql/edit_review.sql
 	sqlEditReview string
+	//go:embed sql/get_all_by_movie_id.sql
+	sqlGetAllByMovieID string
 )

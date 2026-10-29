@@ -12,6 +12,24 @@ type Handler struct {
 	Service *Service
 }
 
+func (h *Handler) Get(ctx *gin.Context) {
+	movieID := ctx.Query("movie_id")
+
+	res, err := h.Service.GetReviews(ctx, movieID)
+	if err != nil {
+		ctx.JSON(
+			http.StatusBadRequest,
+			gin.H{"error": "failed to retrieve reviews", "details": err.Error()},
+		)
+		return
+	}
+
+	ctx.JSON(
+		http.StatusOK,
+		gin.H{"data": &res},
+	)
+}
+
 func (h *Handler) Create(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
 	movieID := ctx.Query("movie_id")
@@ -32,7 +50,6 @@ func (h *Handler) Create(ctx *gin.Context) {
 			gin.H{"error": "failed to create review", "details": err.Error()},
 		)
 		return
-
 	}
 
 	ctx.JSON(
