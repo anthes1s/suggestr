@@ -15,7 +15,11 @@ type Handler struct {
 }
 
 func (h *Handler) GetUserProfile(ctx *gin.Context) {
-	userID := ctx.GetString("user_id")
+	ownID := ctx.GetString("user_id")
+	userID := ctx.Query("user_id")
+	if userID == "" {
+		userID = ownID
+	}
 
 	res, err := h.Service.GetUserProfile(ctx, userID)
 	if err != nil {
@@ -23,11 +27,17 @@ func (h *Handler) GetUserProfile(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{"data": &res})
+	isSelf := userID == ownID
+
+	ctx.JSON(http.StatusOK, gin.H{"data": &res, "self": isSelf})
 }
 
 func (h *Handler) GetMovies(ctx *gin.Context) {
-	userID := ctx.GetString("user_id")
+	ownID := ctx.GetString("user_id")
+	userID := ctx.Query("user_id")
+	if userID == "" {
+		userID = ownID
+	}
 
 	res, err := h.Service.GetMovies(ctx, userID)
 	if err != nil {
@@ -35,7 +45,9 @@ func (h *Handler) GetMovies(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{"data": &res})
+	isSelf := userID == ownID
+
+	ctx.JSON(http.StatusOK, gin.H{"data": &res, "self": isSelf})
 }
 
 func (h *Handler) AddMovie(ctx *gin.Context) {
