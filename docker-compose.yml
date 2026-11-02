@@ -69,9 +69,13 @@ services:
     container_name: rustfs
     image: rustfs/rustfs:1.0.4-glibc
     environment:
+      RUSTFS_ROOT_USER: admin
+      RUSTFS_ROOT_PASS: admin 
       RUSTFS_ACCESS_KEY: admin 
       RUSTFS_SECRET_KEY: admin 
-      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ENABLE: true
+      RUSTFS_CONSOLE_ADDRESS: :9001
+      RUSTFS_ADDRESS: :9000
     ports:
       - "9000:9000"
       - "9001:9001"

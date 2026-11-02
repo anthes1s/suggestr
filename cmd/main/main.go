@@ -82,6 +82,9 @@ func run() error {
 		Region:    os.Getenv("AWS_REGION"),
 		AccessKey: os.Getenv("AWS_ACCESS_KEY_ID"),
 		SecretKey: os.Getenv("AWS_SECRET_ACCESS_KEY"),
+		Buckets: []s3.Bucket{
+			{Name: "avatars", Public: true},
+		},
 	})
 	if err != nil {
 		return fmt.Errorf("failed to initialized s3 client: %v", err)
