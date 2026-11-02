@@ -6,16 +6,19 @@ import (
 	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
+	"github.com/anthes1s/suggestr/package/s3"
 	"github.com/anthes1s/suggestr/package/server"
 )
 
 type Infrastructure struct {
+	S3Client *s3.S3
 	Server   *server.Server
 	Database *database.Database
 	Hasher   *hasher.Hasher
 	Cache    *cache.Cache
 	Postgres *PostgresContainer
 	Valkey   *ValkeyContainer
+	Rustfs   *RustfsContainer
 }
 
 type PostgresContainer struct {
@@ -25,6 +28,12 @@ type PostgresContainer struct {
 }
 
 type ValkeyContainer struct {
+	Container *testcontainers.DockerContainer
+	Host      string
+	Port      string
+}
+
+type RustfsContainer struct {
 	Container *testcontainers.DockerContainer
 	Host      string
 	Port      string

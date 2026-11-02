@@ -35,7 +35,7 @@ func TestUser(t *testing.T) {
 
 	infra := helper.InitInfra(ctx, t)
 
-	router, err := user.New(infra.Server.RootGroup, infra.Database, infra.Cache)
+	router, err := user.New(infra.Server.RootGroup, infra.Database, infra.Cache, infra.S3Client)
 	if err != nil {
 		t.Fatalf("error occurred while initializing user module: %v", err)
 	}

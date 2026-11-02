@@ -13,11 +13,30 @@ import (
 	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
+	"github.com/anthes1s/suggestr/package/s3"
 	"github.com/anthes1s/suggestr/package/server"
 )
 
 func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	t.Helper()
+
+	rustfsC, err := InitRustfs(ctx)
+	if err != nil {
+		t.Fatalf("error occurred while initializing rustfs: %v", err)
+	}
+
+	s3client, err := s3.New(ctx, &s3.Config{
+		URL:       fmt.Sprintf("http://%s:%s", rustfsC.Host, rustfsC.Port),
+		Region:    "us-east-1",
+		AccessKey: RustfsEnv["RUSTFS_ACCESS_KEY"],
+		SecretKey: RustfsEnv["RUSTFS_SECRET_KEY"],
+		Buckets: []s3.Bucket{
+			{Name: "avatars", Public: true},
+		},
+	})
+	if err != nil {
+		t.Fatalf("error occurred while initializing s3: %v", err)
+	}
 
 	server, err := InitServer()
 	if err != nil {
@@ -25,35 +44,15 @@ func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	}
 
 	psqlC, err := InitPostgres(ctx)
-	testcontainers.CleanupContainer(t, psqlC)
+	testcontainers.CleanupContainer(t, psqlC.Container)
 	if err != nil {
 		t.Fatalf("error occurred while initializing postgres: %v", err)
 	}
 
 	valkeyC, err := InitValkey(ctx)
-	testcontainers.CleanupContainer(t, valkeyC)
+	testcontainers.CleanupContainer(t, valkeyC.Container)
 	if err != nil {
 		t.Fatalf("error occurred while initializing valkey: %v", err)
-	}
-
-	dbHost, err := psqlC.Host(ctx)
-	if err != nil {
-		t.Fatalf("error occurred when attempting to get psql hostname: %v", err)
-	}
-
-	dbPort, err := psqlC.MappedPort(ctx, PsqlPort)
-	if err != nil {
-		t.Fatalf("error occurred when attempting to get psql mapped port: %v", err)
-	}
-
-	valkeyHost, err := valkeyC.Host(ctx)
-	if err != nil {
-		t.Fatalf("error occurred when attempting to get valkey hostname: %v", err)
-	}
-
-	valkeyPort, err := valkeyC.MappedPort(ctx, ValkeyPort)
-	if err != nil {
-		t.Fatalf("error occurred when attempting to get valkey mapped port: %v", err)
 	}
 
 	db, err := database.New(ctx, &database.Config{
@@ -61,8 +60,8 @@ func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 			"postgres://%s:%s@%s:%s/%s?sslmode=disable",
 			PsqlEnv["POSTGRES_USER"],
 			PsqlEnv["POSTGRES_PASSWORD"],
-			dbHost,
-			dbPort.Port(),
+			psqlC.Host,
+			psqlC.Port,
 			PsqlEnv["POSTGRES_DB"],
 		),
 	})
@@ -82,7 +81,7 @@ func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 	}
 
 	cache, err := cache.New(&cache.Config{
-		URL: fmt.Sprintf("redis://%s:%s", valkeyHost, valkeyPort.Port()),
+		URL: fmt.Sprintf("redis://%s:%s", valkeyC.Host, valkeyC.Port),
 	})
 	if err != nil {
 		t.Fatalf("error occurred while initializing valkey: %v", err)
@@ -94,20 +93,19 @@ func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 		}
 	})
 
-	p := &PostgresContainer{Container: psqlC, Host: dbHost, Port: dbPort.Port()}
-	v := &ValkeyContainer{Container: valkeyC, Host: valkeyHost, Port: valkeyPort.Port()}
-
 	return &Infrastructure{
 		Server:   server,
 		Database: db,
 		Hasher:   hasher,
 		Cache:    cache,
-		Postgres: p,
-		Valkey:   v,
+		Postgres: psqlC,
+		Valkey:   valkeyC,
+		S3Client: s3client,
+		Rustfs:   rustfsC,
 	}
 }
 
-func InitPostgres(ctx context.Context) (*testcontainers.DockerContainer, error) {
+func InitPostgres(ctx context.Context) (*PostgresContainer, error) {
 	container, err := testcontainers.Run(
 		ctx, PsqlImage,
 		testcontainers.WithExposedPorts(PsqlPort),
@@ -120,10 +118,24 @@ func InitPostgres(ctx context.Context) (*testcontainers.DockerContainer, error) 
 		return nil, err
 	}
 
-	return container, nil
+	dbHost, err := container.Host(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	dbPort, err := container.MappedPort(ctx, PsqlPort)
+	if err != nil {
+		return nil, err
+	}
+
+	return &PostgresContainer{
+		Container: container,
+		Host:      dbHost,
+		Port:      dbPort.Port(),
+	}, nil
 }
 
-func InitValkey(ctx context.Context) (*testcontainers.DockerContainer, error) {
+func InitValkey(ctx context.Context) (*ValkeyContainer, error) {
 	container, err := testcontainers.Run(
 		ctx, ValkeyImage,
 		testcontainers.WithExposedPorts(ValkeyPort),
@@ -135,7 +147,53 @@ func InitValkey(ctx context.Context) (*testcontainers.DockerContainer, error) {
 		return nil, err
 	}
 
-	return container, nil
+	host, err := container.Host(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	port, err := container.MappedPort(ctx, ValkeyPort)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ValkeyContainer{
+		Container: container,
+		Host:      host,
+		Port:      port.Port(),
+	}, nil
+}
+
+func InitRustfs(ctx context.Context) (*RustfsContainer, error) {
+	container, err := testcontainers.Run(
+		ctx, RustfsImage,
+		testcontainers.WithExposedPorts(RustfsPort),
+		testcontainers.WithEnv(RustfsEnv),
+		testcontainers.WithWaitStrategy(
+			wait.ForHTTP("/health").
+				WithPort(RustfsPort).
+				WithStartupTimeout(30*time.Second),
+		),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	host, err := container.Host(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	port, err := container.MappedPort(ctx, RustfsPort)
+	if err != nil {
+		return nil, err
+	}
+
+	return &RustfsContainer{
+		Container: container,
+		Host:      host,
+		Port:      port.Port(),
+	}, nil
 }
 
 func InitServer() (*server.Server, error) {

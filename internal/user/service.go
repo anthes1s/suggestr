@@ -2,12 +2,29 @@ package user
 
 import (
 	"context"
+	"io"
 
 	"github.com/anthes1s/suggestr/internal/movies"
+	"github.com/anthes1s/suggestr/package/s3"
 )
 
 type Service struct {
 	Repository *Repository
+	S3         *s3.S3
+}
+
+func (s *Service) EditProfile(ctx context.Context, userID string, username string, avatar io.Reader) (*User, error) {
+	url, err := s.S3.UploadAvatar(ctx, avatar)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := s.Repository.EditProfile(ctx, userID, username, url)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
 }
 
 func (s *Service) GetUserProfile(ctx context.Context, userID string) (*User, error) {

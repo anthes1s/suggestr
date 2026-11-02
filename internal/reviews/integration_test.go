@@ -36,7 +36,7 @@ func TestReview(t *testing.T) {
 
 	infra := helper.InitInfra(ctx, t)
 
-	router, err := reviews.New(infra.Server.RootGroup, infra.Database)
+	router, err := reviews.New(infra.Server.RootGroup, infra.Database, infra.Cache)
 	if err != nil {
 		t.Fatalf("error occurred while initializing reviews module: %v", err)
 	}

@@ -8,6 +8,7 @@ import (
 
 type User struct {
 	ID        string    `json:"id" db:"id"`
+	Name      string    `json:"name" db:"name"`
 	Avatar    *string   `json:"avatar" db:"avatar"`
 	Email     string    `json:"email" db:"email"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
@@ -17,7 +18,7 @@ type SavedMovie struct {
 	ID         string             `json:"id" db:"id"`
 	MovieID    string             `json:"movie_id" db:"movie_id"`
 	Name       string             `json:"name" db:"name"`
-	Poster     string             `json:"poster" db:"poster"`
+	Poster     *string            `json:"poster" db:"poster"`
 	Status     movies.WatchStatus `json:"status" db:"status"`
 	UserReview *string            `json:"user_review" db:"user_review"`
 	UserRating *int               `json:"user_rating" db:"user_rating"`

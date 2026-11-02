@@ -14,6 +14,31 @@ type Handler struct {
 	Cache   *cache.Cache
 }
 
+func (h *Handler) EditProfile(ctx *gin.Context) {
+	userID := ctx.GetString("user_id")
+
+	username := ctx.PostForm("username")
+	avatar, err := ctx.FormFile("avatar")
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "failed to edit users profile", "details": err.Error()})
+		return
+	}
+
+	file, err := avatar.Open()
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "failed to edit users profile", "details": err.Error()})
+		return
+	}
+
+	res, err := h.Service.EditProfile(ctx, userID, username, file)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "failed to edit users profile", "details": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"data": &res})
+}
+
 func (h *Handler) GetUserProfile(ctx *gin.Context) {
 	ownID := ctx.GetString("user_id")
 	userID := ctx.Query("user_id")

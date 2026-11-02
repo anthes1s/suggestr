@@ -15,4 +15,6 @@ var (
 	sqlUpdateUserMovieStatus string
 	//go:embed sql/get_user_profile.sql
 	sqlGetUserProfile string
+	//go:embed sql/edit_user_profile.sql
+	sqlEditProfile string
 )

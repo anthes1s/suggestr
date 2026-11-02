@@ -6,6 +6,7 @@ import (
 	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/middleware"
+	"github.com/anthes1s/suggestr/package/s3"
 )
 
 type Router struct {
@@ -16,7 +17,7 @@ type Router struct {
 	Middleware gin.HandlersChain
 }
 
-func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache) (*Router, error) {
+func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache, s *s3.S3) (*Router, error) {
 	user := rg.Group("/user")
 
 	repository := new(Repository{
@@ -25,6 +26,7 @@ func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache) (*Route
 
 	service := new(Service{
 		Repository: repository,
+		S3:         s,
 	})
 
 	handler := new(Handler{
@@ -47,6 +49,7 @@ func (r *Router) Register() error {
 	r.Group.Use(r.Middleware...)
 
 	r.Group.GET("/profile", r.Handler.GetUserProfile)
+	r.Group.PATCH("/profile", r.Handler.EditProfile)
 	r.Group.GET("/movies", r.Handler.GetMovies)
 	r.Group.POST("/movie", r.Handler.AddMovie)
 	r.Group.PATCH("/movie/status", r.Handler.UpdateStatus)

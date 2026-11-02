@@ -15,6 +15,27 @@ type Repository struct {
 	Database *database.Database
 }
 
+func (r *Repository) EditProfile(ctx context.Context, userID string, username string, avatarURL string) (*User, error) {
+	var updated User
+	if err := r.Database.Pool.QueryRow(
+		ctx,
+		sqlEditProfile,
+		userID,
+		username,
+		avatarURL,
+	).Scan(
+		&updated.ID,
+		&updated.Name,
+		&updated.Email,
+		&updated.Avatar,
+		&updated.CreatedAt,
+	); err != nil {
+		return nil, err
+	}
+
+	return &updated, nil
+}
+
 func (r *Repository) GetUserProfile(ctx context.Context, userID string) (*User, error) {
 	var user User
 	if err := r.Database.Pool.QueryRow(
@@ -23,6 +44,7 @@ func (r *Repository) GetUserProfile(ctx context.Context, userID string) (*User, 
 		userID,
 	).Scan(
 		&user.ID,
+		&user.Name,
 		&user.Avatar,
 		&user.Email,
 		&user.CreatedAt,
