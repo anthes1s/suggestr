@@ -12,3 +12,12 @@ func GetJSON[T any](ctx *gin.Context) (*T, error) {
 
 	return &data, nil
 }
+
+func GetFormData[T any](ctx *gin.Context) (*T, error) {
+	var data T
+	if err := ctx.ShouldBind(&data); err != nil {
+		return nil, err
+	}
+
+	return &data, nil
+}

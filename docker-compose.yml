@@ -5,6 +5,7 @@ services:
       context: .
       dockerfile: ./cmd/main/Dockerfile
     environment:
+      GIN_MODE: debug
       PORT: 8080
       DATABASE_URL: postgresql://admin:suggestr@postgres:5432/suggestr
       REDIS_URL: redis://valkey:6379

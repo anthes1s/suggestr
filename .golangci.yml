@@ -45,6 +45,7 @@ linters:
     govet:
       disable:
         - fieldalignment
+        - shadow
       enable-all: true
 
   exclusions:

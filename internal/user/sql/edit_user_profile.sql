@@ -1,6 +1,6 @@
 UPDATE users AS u
 SET
-  u.name = $2,
-  u.avatar = $3
+  name = COALESCE(NULLIF($2, ''), u.name),
+  avatar = COALESCE(NULLIF($3, ''), u.avatar)
 WHERE u.id = $1
-RETURNING u.id, u.name, u.avatar, u.email, u.created_at
+RETURNING u.id, u.name, u.email, u.avatar, u.created_at

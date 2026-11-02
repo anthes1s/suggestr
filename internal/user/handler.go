@@ -1,12 +1,15 @@
 package user
 
 import (
+	"io"
+	"mime/multipart"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/anthes1s/suggestr/internal/movies"
 	"github.com/anthes1s/suggestr/package/cache"
+	"github.com/anthes1s/suggestr/package/helper"
 )
 
 type Handler struct {
@@ -14,23 +17,37 @@ type Handler struct {
 	Cache   *cache.Cache
 }
 
+type EditProfileRequest struct {
+	Name   *string               `form:"name"`
+	Avatar *multipart.FileHeader `form:"avatar"`
+}
+
 func (h *Handler) EditProfile(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
 
-	username := ctx.PostForm("username")
-	avatar, err := ctx.FormFile("avatar")
+	req, err := helper.GetFormData[EditProfileRequest](ctx)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "failed to edit users profile", "details": err.Error()})
 		return
 	}
 
-	file, err := avatar.Open()
-	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "failed to edit users profile", "details": err.Error()})
-		return
+	var name string
+	if req.Name != nil {
+		name = *req.Name
 	}
 
-	res, err := h.Service.EditProfile(ctx, userID, username, file)
+	var avatar io.Reader
+	if req.Avatar != nil {
+		file, err := req.Avatar.Open()
+		if err != nil {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "failed to edit users profile", "details": err.Error()})
+			return
+		}
+		defer file.Close()
+		avatar = file
+	}
+
+	res, err := h.Service.EditProfile(ctx, userID, name, avatar)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "failed to edit users profile", "details": err.Error()})
 		return

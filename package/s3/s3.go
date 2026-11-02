@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -78,8 +79,17 @@ func (c *S3) Ping(ctx context.Context) error {
 }
 
 func (c *S3) UploadAvatar(ctx context.Context, reader io.Reader) (string, error) {
+	if reader == nil {
+		return "", nil
+	}
+
 	bucket := "avatars"
 	key := uuid.NewString()
+
+	baseURL := c.Config.URL
+	if os.Getenv("GIN_MODE") == "debug" {
+		baseURL = "http://localhost:9000"
+	}
 
 	_, err := c.Client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket: aws.String(bucket),
@@ -90,7 +100,7 @@ func (c *S3) UploadAvatar(ctx context.Context, reader io.Reader) (string, error)
 		return "", err
 	}
 
-	url := fmt.Sprintf("%s/%s/%s", c.Config.URL, bucket, key)
+	url := fmt.Sprintf("%s/%s/%s", baseURL, bucket, key)
 
 	return url, nil
 }
