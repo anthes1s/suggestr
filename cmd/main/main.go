@@ -15,6 +15,7 @@ import (
 	"github.com/anthes1s/suggestr/internal/user"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
+	"github.com/anthes1s/suggestr/package/s3"
 	"github.com/anthes1s/suggestr/package/server"
 	"github.com/anthes1s/suggestr/package/tmdb"
 )
@@ -74,6 +75,20 @@ func run() error {
 	})
 	if err != nil {
 		return fmt.Errorf("failed to initialize tmdb: %v", err)
+	}
+
+	s3client, err := s3.New(ctx, &s3.Config{
+		URL:       os.Getenv("AWS_S3_URL"),
+		Region:    os.Getenv("AWS_REGION"),
+		AccessKey: os.Getenv("AWS_ACCESS_KEY_ID"),
+		SecretKey: os.Getenv("AWS_SECRET_ACCESS_KEY"),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to initialized s3 client: %v", err)
+	}
+
+	if err = s3client.Ping(ctx); err != nil {
+		return fmt.Errorf("failed to initialize s3client: failed to ListBuckets %v", err)
 	}
 
 	auth, err := auth.New(server.RootGroup, db, hasher, cache)

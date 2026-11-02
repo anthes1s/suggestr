@@ -8,8 +8,10 @@ services:
       PORT: 8080
       DATABASE_URL: postgresql://admin:suggestr@postgres:5432/suggestr
       REDIS_URL: redis://valkey:6379
-      S3_URL: http://rustfs:9000
+      AWS_S3_URL: http://rustfs:9000
+      AWS_ACCESS_KEY_ID: admin 
       AWS_SECRET_ACCESS_KEY: admin
+      AWS_REGION: us-east-1
     depends_on:
        postgres:
         condition: service_healthy
