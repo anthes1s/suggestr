@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -11,6 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
+	"github.com/google/uuid"
 )
 
 type S3 struct {
@@ -73,6 +75,24 @@ func (c *S3) Ping(ctx context.Context) error {
 	_, err := c.Client.ListBuckets(ctx, &s3.ListBucketsInput{})
 
 	return err
+}
+
+func (c *S3) UploadAvatar(ctx context.Context, reader io.Reader) (string, error) {
+	bucket := "avatars"
+	key := uuid.NewString()
+
+	_, err := c.Client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket: aws.String(bucket),
+		Key:    aws.String(key),
+		Body:   reader,
+	})
+	if err != nil {
+		return "", err
+	}
+
+	url := fmt.Sprintf("%s/%s/%s", c.Config.URL, bucket, key)
+
+	return url, nil
 }
 
 func (c *S3) disablePublicAccessBlock(ctx context.Context, bucket string) error {
