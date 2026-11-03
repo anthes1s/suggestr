@@ -15,6 +15,7 @@ import (
 	"github.com/anthes1s/suggestr/internal/user"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
+	"github.com/anthes1s/suggestr/package/qdrant"
 	"github.com/anthes1s/suggestr/package/s3"
 	"github.com/anthes1s/suggestr/package/server"
 	"github.com/anthes1s/suggestr/package/tmdb"
@@ -93,6 +94,16 @@ func run() error {
 	if err = s3client.Ping(ctx); err != nil {
 		return fmt.Errorf("failed to initialize s3client: failed to ListBuckets %v", err)
 	}
+
+	_, err = qdrant.New(ctx, &qdrant.Config{
+		Host:   os.Getenv("QDRANT_HOST"),
+		Port:   os.Getenv("QDRANT_PORT"),
+		APIKey: os.Getenv("QDRANT_API_KEY"),
+		Collections: []qdrant.Collection{
+			{Name: "user_taste", VectorSize: 1536, Distance: qdrant.Cosine},
+			{Name: "movie", VectorSize: 1536, Distance: qdrant.Cosine},
+		},
+	})
 
 	auth, err := auth.New(server.RootGroup, db, hasher, cache)
 	if err != nil {
