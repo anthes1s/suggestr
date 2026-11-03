@@ -104,6 +104,9 @@ func run() error {
 			{Name: "movie", VectorSize: 1536, Distance: qdrant.Cosine},
 		},
 	})
+	if err != nil {
+		return fmt.Errorf("failed to initialize qdrant: %v", err)
+	}
 
 	auth, err := auth.New(server.RootGroup, db, hasher, cache)
 	if err != nil {
