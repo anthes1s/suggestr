@@ -5,6 +5,8 @@ import (
 	"strconv"
 
 	qdr "github.com/qdrant/go-client/qdrant"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 const (
@@ -66,6 +68,7 @@ func (q *Qdrant) createCollection(ctx context.Context, c *Collection) error {
 			Distance: c.Distance,
 		}),
 	}); err != nil {
+		err = handleCollectionAlreadyExists(err)
 		return err
 	}
 
@@ -80,4 +83,14 @@ func (q *Qdrant) assertCollections(ctx context.Context, collections []Collection
 	}
 
 	return nil
+}
+
+func handleCollectionAlreadyExists(err error) error {
+	if st, ok := status.FromError(err); ok {
+		if st.Code() == codes.AlreadyExists {
+			return nil
+		}
+	}
+
+	return err
 }
