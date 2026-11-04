@@ -100,7 +100,6 @@ func run() error {
 		Port:   os.Getenv("QDRANT_PORT"),
 		APIKey: os.Getenv("QDRANT_API_KEY"),
 		Collections: []qdrant.Collection{
-			{Name: "user_taste", VectorSize: 1536, Distance: qdrant.Cosine},
 			{Name: "movie", VectorSize: 1536, Distance: qdrant.Cosine},
 		},
 	})
