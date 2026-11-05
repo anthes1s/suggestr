@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/anthes1s/suggestr/internal/movies"
 	qdr "github.com/qdrant/go-client/qdrant"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -16,7 +17,7 @@ const (
 type Distance qdr.Distance
 
 type Qdrant struct {
-	Client *qdr.Client
+	client *qdr.Client
 	Config *Config
 }
 
@@ -51,7 +52,7 @@ func New(ctx context.Context, cfg *Config) (*Qdrant, error) {
 	if err != nil {
 		return nil, err
 	}
-	q.Client = client
+	q.client = client
 
 	if err := q.assertCollections(ctx, q.Config.Collections); err != nil {
 		return nil, err
@@ -60,8 +61,12 @@ func New(ctx context.Context, cfg *Config) (*Qdrant, error) {
 	return &q, nil
 }
 
+func (q *Qdrant) UpsertMovie(ctx context.Context, movie *movies.Movie) error {
+	return nil
+}
+
 func (q *Qdrant) createCollection(ctx context.Context, c *Collection) error {
-	if err := q.Client.CreateCollection(ctx, &qdr.CreateCollection{
+	if err := q.client.CreateCollection(ctx, &qdr.CreateCollection{
 		CollectionName: c.Name,
 		VectorsConfig: qdr.NewVectorsConfig(&qdr.VectorParams{
 			Size:     c.VectorSize,

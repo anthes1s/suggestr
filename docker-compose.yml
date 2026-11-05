@@ -16,6 +16,7 @@ services:
       AWS_ACCESS_KEY_ID: admin 
       AWS_SECRET_ACCESS_KEY: admin
       AWS_REGION: us-east-1
+      KAFKA_URL: kafka:9092
     depends_on:
       kafka:
         condition: service_healthy

@@ -10,11 +10,13 @@ import (
 
 	"github.com/anthes1s/suggestr/internal/auth"
 	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/internal/indexer"
 	"github.com/anthes1s/suggestr/internal/movies"
 	"github.com/anthes1s/suggestr/internal/reviews"
 	"github.com/anthes1s/suggestr/internal/user"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
+	"github.com/anthes1s/suggestr/package/kafka"
 	"github.com/anthes1s/suggestr/package/qdrant"
 	"github.com/anthes1s/suggestr/package/s3"
 	"github.com/anthes1s/suggestr/package/server"
@@ -95,7 +97,7 @@ func run() error {
 		return fmt.Errorf("failed to initialize s3client: failed to ListBuckets %v", err)
 	}
 
-	_, err = qdrant.New(ctx, &qdrant.Config{
+	qdr, err := qdrant.New(ctx, &qdrant.Config{
 		Host:   os.Getenv("QDRANT_HOST"),
 		Port:   os.Getenv("QDRANT_PORT"),
 		APIKey: os.Getenv("QDRANT_API_KEY"),
@@ -134,6 +136,27 @@ func run() error {
 	if err := db.RunMigrations(); err != nil {
 		return fmt.Errorf("failed to run migrations: %v", err)
 	}
+
+	go func() {
+		kfkMovieClient, err := kafka.New(&kafka.Config{
+			Topics: []string{kafka.TopicMovie},
+			Hosts:  []string{os.Getenv("KAFKA_URL")},
+			Group:  "movie.qdrant",
+		})
+		if err != nil {
+			panic(fmt.Errorf("failed to launch kafka movie topic client: %v", err))
+		}
+
+		qdrMovieConsumer, err := indexer.NewQdrantMovieConsumer(&indexer.QdrantMovieConsumerConfig{
+			Kafka:  kfkMovieClient,
+			Qdrant: qdr,
+		})
+		if err != nil {
+			panic(fmt.Errorf("failed to launch kafka movie topic client: %v", err))
+		}
+
+		qdrMovieConsumer.Run(context.Background())
+	}()
 
 	if err := server.Run(); err != nil {
 		return fmt.Errorf("failed to launch server: %v", err)
