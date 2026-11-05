@@ -190,23 +190,23 @@ services:
         curl -fsS -X PUT http://localhost:8083/connectors/suggestr-postgres/config \
           -H "Content-Type: application/json" \
           -d @- <<'EOF'
-        {
-          "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
-          "database.hostname": "postgres",
-          "database.port": "5432",
-          "database.user": "admin",
-          "database.password": "suggestr",
-          "database.dbname": "suggestr",
-          "topic.prefix": "suggestr",
-          "plugin.name": "pgoutput",
-          "slot.name": "suggestr_slot",
-          "table.include.list": "public.outbox",
-          "snapshot.mode": "initial",
-          "transforms": "outbox",
-          "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter"
-        }
+            {
+              "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+              "database.hostname": "postgres",
+              "database.port": "5432",
+              "database.user": "admin",
+              "database.password": "suggestr",
+              "database.dbname": "suggestr",
+              "topic.prefix": "suggestr",
+              "plugin.name": "pgoutput",
+              "slot.name": "suggestr_slot",
+              "table.include.list": "public.outbox",
+              "snapshot.mode": "initial",
+              "transforms": "outbox",
+              "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+              "transforms.outbox.table.fields.additional.placement": "type:header:eventType"
+            }
         EOF
-
         wait
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8083/"]
