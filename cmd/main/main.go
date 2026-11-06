@@ -17,6 +17,7 @@ import (
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
 	"github.com/anthes1s/suggestr/package/kafka"
+	oai "github.com/anthes1s/suggestr/package/openai"
 	"github.com/anthes1s/suggestr/package/qdrant"
 	"github.com/anthes1s/suggestr/package/s3"
 	"github.com/anthes1s/suggestr/package/server"
@@ -97,7 +98,14 @@ func run() error {
 		return fmt.Errorf("failed to initialize s3client: failed to ListBuckets %v", err)
 	}
 
-	qdr, err := qdrant.New(ctx, &qdrant.Config{
+	openai, err := oai.New(&oai.Config{
+		APIKey: os.Getenv("OPENAI_API_KEY"),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to initialize openai client: %v", err)
+	}
+
+	qdr, err := qdrant.New(ctx, openai, &qdrant.Config{
 		Host:   os.Getenv("QDRANT_HOST"),
 		Port:   os.Getenv("QDRANT_PORT"),
 		APIKey: os.Getenv("QDRANT_API_KEY"),

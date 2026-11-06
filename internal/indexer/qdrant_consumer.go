@@ -29,7 +29,7 @@ func NewQdrantMovieConsumer(cfg *QdrantMovieConsumerConfig) (*QdrantMovieConsume
 
 func (qc *QdrantMovieConsumer) Run(ctx context.Context) {
 	if slices.Contains(qc.Kafka.Config.Topics, kafka.TopicMovie) {
-		resChannel, errChannel := kafka.Consume[movies.Movie](ctx, qc.Kafka)
+		resChannel, errChannel := kafka.Consume[movies.MovieWithGenres](ctx, qc.Kafka)
 		for resChannel != nil || errChannel != nil {
 			select {
 			case res, ok := <-resChannel:
@@ -38,7 +38,10 @@ func (qc *QdrantMovieConsumer) Run(ctx context.Context) {
 						resChannel = nil
 						continue
 					}
-					log.Printf("successfully retrieved a message from %s using %s: %v", qc.Kafka.Config.Topics, qc.Kafka.Config.Group, res)
+
+					if err := qc.Qdrant.UpsertMovie(ctx, &res); err != nil {
+						log.Printf("failed to upsert a movie into qdrant collection: %v", err)
+					}
 				}
 			case err, ok := <-errChannel:
 				{
