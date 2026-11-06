@@ -28,6 +28,8 @@ services:
         condition: service_healthy
       rustfs:
         condition: service_healthy
+    volumes:
+      - ./internal/database/movie_ids_11_05_2026.json:/app/internal/database/movie_ids_11_05_2026.json
     env_file:
       - .env
     ports:

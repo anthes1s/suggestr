@@ -178,7 +178,7 @@ func runConsumers(q *qdrant.Qdrant) {
 
 func runSeeder(m *movies.Router) {
 	log.Println("started seeding")
-	if err := m.Seed(context.Background()); err != nil {
+	if err := m.FileSeed(context.Background(), "/app/internal/database/movie_ids_11_05_2026.json"); err != nil {
 		log.Printf("seeder failed. seeding stopped.\nerror: %v", err)
 		return
 	}

@@ -1,9 +1,12 @@
 package movies
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
+	"os"
 	"strconv"
 	"time"
 
@@ -56,7 +59,86 @@ func (r *Router) Register() error {
 	return nil
 }
 
-func (r *Router) Seed(ctx context.Context) error {
+type idExportLine struct {
+	ID int `json:"id"`
+}
+
+func (r *Router) FileSeed(ctx context.Context, path string) error {
+	ids, err := loadIDs(path)
+	if err != nil {
+		return fmt.Errorf("load ids: %w", err)
+	}
+
+	log.Printf("loaded %d ids from %s", len(ids), path)
+
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+
+	var seeded, failed int
+
+	for i, id := range ids {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+		}
+
+		idStr := strconv.Itoa(id)
+
+		movie, err := r.Service.TMDB.GetMovie(ctx, idStr)
+		if err != nil {
+			log.Printf("seeding %s (%d/%d): get movie: %v", idStr, i+1, len(ids), err)
+			failed++
+			continue
+		}
+
+		if err := r.createRaw(ctx, movie); err != nil {
+			log.Printf("seeding %s (%d/%d): create raw: %v", idStr, i+1, len(ids), err)
+			failed++
+			continue
+		}
+
+		seeded++
+		log.Printf("seeded %s (%d/%d)", idStr, i+1, len(ids))
+	}
+
+	log.Printf("done: seeded %d, failed %d", seeded, failed)
+
+	return nil
+}
+
+func (r *Router) PopSeed(ctx context.Context) error {
+	currentPage := 1
+	maxPage := 1
+
+	for currentPage <= maxPage {
+		res, err := r.Service.TMDB.GetPopularMoviesIDs(ctx, currentPage)
+		if err != nil {
+			return err
+		}
+
+		log.Printf("current page: %v, max pages: %v", currentPage, maxPage)
+
+		for _, id := range res.IDs {
+			mov, err := r.Service.TMDB.GetMovie(ctx, id)
+			if err != nil {
+				return err
+			}
+			log.Printf("seeding movie, id: %s", id)
+
+			if err := r.createRaw(ctx, mov); err != nil {
+				return err
+			}
+		}
+
+		currentPage = res.CurrentPage + 1
+		maxPage = res.MaxPages
+	}
+
+	return nil
+}
+
+func (r *Router) SeqSeed(ctx context.Context) error {
 	offset, err := r.calculateOffset(ctx)
 	if err != nil {
 		return fmt.Errorf("calculate offset: %w", err)
@@ -106,4 +188,36 @@ func (r *Router) createRaw(ctx context.Context, movie *tmdb.RawPayload) error {
 	}
 
 	return nil
+}
+
+func loadIDs(path string) ([]int, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open ids file: %w", err)
+	}
+	defer f.Close()
+
+	var ids []int
+
+	scanner := bufio.NewScanner(f)
+
+	for lineNum := 1; scanner.Scan(); lineNum++ {
+		line := scanner.Bytes()
+		if len(line) == 0 {
+			continue
+		}
+
+		var entry idExportLine
+		if err := json.Unmarshal(line, &entry); err != nil {
+			return nil, fmt.Errorf("line %d: parse: %w", lineNum, err)
+		}
+
+		ids = append(ids, entry.ID)
+	}
+
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("read ids file: %w", err)
+	}
+
+	return ids, nil
 }
