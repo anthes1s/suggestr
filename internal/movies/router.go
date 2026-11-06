@@ -62,7 +62,7 @@ func (r *Router) Seed(ctx context.Context) error {
 		return fmt.Errorf("calculate offset: %w", err)
 	}
 
-	ticker := time.NewTicker(500 * time.Millisecond)
+	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 
 	for id := offset + 1; ; id++ {

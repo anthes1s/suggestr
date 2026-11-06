@@ -145,30 +145,41 @@ func run() error {
 		return fmt.Errorf("failed to run migrations: %v", err)
 	}
 
-	go func() {
-		kfkMovieClient, err := kafka.New(&kafka.Config{
-			Topics: []string{kafka.TopicMovie},
-			Hosts:  []string{os.Getenv("KAFKA_URL")},
-			Group:  "movie.qdrant",
-		})
-		if err != nil {
-			panic(fmt.Errorf("failed to launch kafka movie topic client: %v", err))
-		}
-
-		qdrMovieConsumer, err := indexer.NewQdrantMovieConsumer(&indexer.QdrantMovieConsumerConfig{
-			Kafka:  kfkMovieClient,
-			Qdrant: qdr,
-		})
-		if err != nil {
-			panic(fmt.Errorf("failed to launch kafka movie topic client: %v", err))
-		}
-
-		qdrMovieConsumer.Run(context.Background())
-	}()
+	go runConsumers(qdr)
+	go runSeeder(mov)
 
 	if err := server.Run(); err != nil {
 		return fmt.Errorf("failed to launch server: %v", err)
 	}
 
 	return nil
+}
+
+func runConsumers(q *qdrant.Qdrant) {
+	kfkMovieClient, err := kafka.New(&kafka.Config{
+		Topics: []string{kafka.TopicMovie},
+		Hosts:  []string{os.Getenv("KAFKA_URL")},
+		Group:  "movie.qdrant",
+	})
+	if err != nil {
+		panic(fmt.Errorf("failed to launch kafka movie topic client: %v", err))
+	}
+
+	qdrMovieConsumer, err := indexer.NewQdrantMovieConsumer(&indexer.QdrantMovieConsumerConfig{
+		Kafka:  kfkMovieClient,
+		Qdrant: q,
+	})
+	if err != nil {
+		panic(fmt.Errorf("failed to launch kafka movie topic client: %v", err))
+	}
+
+	qdrMovieConsumer.Run(context.Background())
+}
+
+func runSeeder(m *movies.Router) {
+	log.Println("started seeding")
+	if err := m.Seed(context.Background()); err != nil {
+		log.Printf("seeder failed. seeding stopped.\nerror: %v", err)
+		return
+	}
 }
