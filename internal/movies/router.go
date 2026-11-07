@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"sort"
 	"strconv"
 	"time"
 
@@ -59,8 +60,10 @@ func (r *Router) Register() error {
 	return nil
 }
 
+// NOTE: Following code is deprecated and should not be used. Saved for further possible use.
 type idExportLine struct {
-	ID int `json:"id"`
+	ID         int     `json:"id"`
+	Popularity float64 `json:"popularity"`
 }
 
 func (r *Router) FileSeed(ctx context.Context, path string) error {
@@ -197,7 +200,7 @@ func loadIDs(path string) ([]int, error) {
 	}
 	defer f.Close()
 
-	var ids []int
+	var entries []idExportLine
 
 	scanner := bufio.NewScanner(f)
 
@@ -212,11 +215,20 @@ func loadIDs(path string) ([]int, error) {
 			return nil, fmt.Errorf("line %d: parse: %w", lineNum, err)
 		}
 
-		ids = append(ids, entry.ID)
+		entries = append(entries, entry)
 	}
 
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("read ids file: %w", err)
+	}
+
+	sort.SliceStable(entries, func(i, j int) bool {
+		return entries[i].Popularity > entries[j].Popularity
+	})
+
+	ids := make([]int, len(entries))
+	for i, e := range entries {
+		ids[i] = e.ID
 	}
 
 	return ids, nil

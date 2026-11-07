@@ -15,15 +15,15 @@ type QdrantMovieConsumer struct {
 	Qdrant *qdrant.Qdrant
 }
 
-type QdrantMovieConsumerConfig struct {
-	Kafka  *kafka.Kafka
-	Qdrant *qdrant.Qdrant
-}
+func NewQdrantMovieConsumer(q *qdrant.Qdrant, kc *kafka.Config) (*QdrantMovieConsumer, error) {
+	k, err := kafka.New(kc)
+	if err != nil {
+		return nil, err
+	}
 
-func NewQdrantMovieConsumer(cfg *QdrantMovieConsumerConfig) (*QdrantMovieConsumer, error) {
 	return &QdrantMovieConsumer{
-		Kafka:  cfg.Kafka,
-		Qdrant: cfg.Qdrant,
+		Kafka:  k,
+		Qdrant: q,
 	}, nil
 }
 
