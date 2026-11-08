@@ -1,2 +1,6 @@
 # Env
 .env
+
+# Snapshots
+./internal/database/postgres.dump
+./internal/database/qdrant.snapshot
