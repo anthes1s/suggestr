@@ -2,15 +2,19 @@ package user
 
 import (
 	"context"
+	"fmt"
 	"io"
 
 	"github.com/anthes1s/suggestr/internal/movies"
+	"github.com/anthes1s/suggestr/package/qdrant"
 	"github.com/anthes1s/suggestr/package/s3"
 )
 
 type Service struct {
-	Repository *Repository
-	S3         *s3.S3
+	Repository    *Repository
+	S3            *s3.S3
+	Qdrant        *qdrant.Qdrant
+	MoviesService *movies.Service
 }
 
 func (s *Service) EditProfile(ctx context.Context, userID string, username string, avatar io.Reader) (*User, error) {
@@ -69,4 +73,42 @@ func (s *Service) UpdateMovieStatus(ctx context.Context, userID string, movieID 
 	}
 
 	return updated, nil
+}
+
+func (s *Service) GetRecommendation(ctx context.Context, userID string) (*movies.Movie, error) {
+	saved, err := s.Repository.GetUserMovies(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(saved) < 1 {
+		return nil, fmt.Errorf("not enough movies tracked")
+	}
+
+	liked := make([]string, 0, len(saved))
+	for _, v := range saved {
+		if *v.UserRating > 5 && v.UserRating != nil {
+			liked = append(liked, v.MovieID)
+		}
+	}
+
+	disliked := make([]string, 0, len(saved))
+	for _, v := range saved {
+		if *v.UserRating < 5 && v.UserRating != nil {
+			disliked = append(disliked, v.MovieID)
+		}
+	}
+
+	// TODO: Create a recommendation table and replace []string{} with list of IDs of movies that were already recommended
+	p, err := s.Qdrant.RecommendMovie(ctx, liked, disliked, []string{})
+	if err != nil {
+		return nil, err
+	}
+
+	movie, err := s.MoviesService.Repository.GetByID(ctx, p.Id.GetUuid())
+	if err != nil {
+		return nil, err
+	}
+
+	return movie, nil
 }

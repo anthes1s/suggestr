@@ -3,7 +3,6 @@ package qdrant
 import (
 	"context"
 	"fmt"
-	"log"
 	"strconv"
 
 	"github.com/anthes1s/suggestr/internal/movies"
@@ -74,6 +73,46 @@ func New(ctx context.Context, oai *oai.OpenAI, cfg *Config) (*Qdrant, error) {
 	return &q, nil
 }
 
+func (q *Qdrant) RecommendMovie(ctx context.Context, liked []string, disliked []string, previous []string) (*qdr.ScoredPoint, error) {
+	positives := make([]*qdr.VectorInput, len(liked))
+	for i, v := range liked {
+		positives[i] = qdr.NewVectorInputID(qdr.NewIDUUID(v))
+	}
+	negatives := make([]*qdr.VectorInput, len(disliked))
+	for i, v := range disliked {
+		negatives[i] = qdr.NewVectorInputID(qdr.NewIDUUID(v))
+	}
+	excluded := make([]*qdr.PointId, len(previous))
+	for i, v := range previous {
+		excluded[i] = qdr.NewIDUUID(v)
+	}
+
+	pts, err := q.client.Query(ctx, &qdr.QueryPoints{
+		CollectionName: "movie",
+		Query: qdr.NewQueryRecommend(&qdr.RecommendInput{
+			Positive: positives,
+			Negative: negatives,
+			Strategy: qdr.RecommendStrategy_BestScore.Enum(),
+		}),
+		Filter: &qdr.Filter{
+			MustNot: []*qdr.Condition{
+				qdr.NewHasID(excluded...),
+			},
+		},
+		Limit:       new(uint64(10)),
+		WithPayload: qdr.NewWithPayload(true),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if pts == nil {
+		return nil, fmt.Errorf("coulnd't find a recommendation")
+	}
+
+	return pts[0], nil
+}
+
 func (q *Qdrant) UpsertMovie(ctx context.Context, movie *movies.MovieWithGenres) error {
 	p, err := q.client.Get(ctx, &qdr.GetPoints{
 		CollectionName: "movie",
@@ -85,7 +124,6 @@ func (q *Qdrant) UpsertMovie(ctx context.Context, movie *movies.MovieWithGenres)
 		return err
 	}
 	if len(p) > 0 {
-		log.Printf("movie with ID %s is already indexed, skipping...", movie.ID)
 		return nil
 	}
 

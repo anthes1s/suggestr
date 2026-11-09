@@ -4,8 +4,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/anthes1s/suggestr/internal/database"
+	"github.com/anthes1s/suggestr/internal/movies"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/middleware"
+	"github.com/anthes1s/suggestr/package/qdrant"
 	"github.com/anthes1s/suggestr/package/s3"
 )
 
@@ -17,7 +19,7 @@ type Router struct {
 	Middleware gin.HandlersChain
 }
 
-func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache, s *s3.S3) (*Router, error) {
+func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache, s *s3.S3, ms *movies.Service, q *qdrant.Qdrant) (*Router, error) {
 	user := rg.Group("/user")
 
 	repository := new(Repository{
@@ -25,8 +27,10 @@ func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache, s *s3.S
 	})
 
 	service := new(Service{
-		Repository: repository,
-		S3:         s,
+		Repository:    repository,
+		S3:            s,
+		MoviesService: ms,
+		Qdrant:        q,
 	})
 
 	handler := new(Handler{
@@ -48,6 +52,7 @@ func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache, s *s3.S
 func (r *Router) Register() error {
 	r.Group.Use(r.Middleware...)
 
+	r.Group.GET("/recommendation", r.Handler.GetRecommendation)
 	r.Group.GET("/profile", r.Handler.GetUserProfile)
 	r.Group.PATCH("/profile", r.Handler.EditProfile)
 	r.Group.GET("/movies", r.Handler.GetMovies)

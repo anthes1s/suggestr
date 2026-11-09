@@ -127,7 +127,7 @@ func run() error {
 		return fmt.Errorf("failed to initialize movies router: %v", err)
 	}
 
-	user, err := user.New(server.RootGroup, db, cache, s3client)
+	user, err := user.New(server.RootGroup, db, cache, s3client, mov.Service, qdr)
 	if err != nil {
 		return fmt.Errorf("failed to initialize user router: %v", err)
 	}
