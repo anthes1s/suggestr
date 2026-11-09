@@ -2,5 +2,5 @@
 .env
 
 # Snapshots
-./internal/database/postgres.dump
-./internal/database/qdrant.snapshot
+internal/database/postgres.dump
+internal/database/qdrant.snapshot
