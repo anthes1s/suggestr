@@ -85,6 +85,15 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*movies
 		return nil, fmt.Errorf("not enough movies tracked")
 	}
 
+	pending, err := s.getPendingRecommendation(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if pending != nil {
+		return pending, nil
+	}
+
 	liked := make([]string, 0, len(saved))
 	for _, v := range saved {
 		if *v.UserRating > 5 && v.UserRating != nil {
@@ -132,11 +141,23 @@ func (s *Service) UpdateRecommendationStatus(ctx context.Context, recommendation
 		return nil, err
 	}
 
-	if status == statusWatched {
-		if err := s.Repository.AddMovie(ctx, rec.UserID, rec.MovieID); err != nil {
-			return nil, err
-		}
+	return rec, nil
+}
+
+func (s *Service) getPendingRecommendation(ctx context.Context, userID string) (*movies.Movie, error) {
+	oldestRecommendation, err := s.Repository.GetOldestPendingRecommendation(ctx, userID)
+	if err != nil {
+		return nil, err
 	}
 
-	return rec, err
+	if oldestRecommendation != nil {
+		movie, err := s.MoviesService.Repository.GetByID(ctx, oldestRecommendation.MovieID)
+		if err != nil {
+			return nil, err
+		}
+
+		return movie, nil
+	}
+
+	return nil, nil
 }

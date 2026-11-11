@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -175,6 +176,23 @@ func (r *Repository) UpdateRecommendationStatus(ctx context.Context, recommendat
 		&rec.CreatedAt,
 		&rec.UpdatedAt,
 	); err != nil {
+		return nil, err
+	}
+
+	return &rec, nil
+}
+
+func (r *Repository) GetOldestPendingRecommendation(ctx context.Context, userID string) (*Recommendation, error) {
+	row, err := r.Database.Pool.Query(ctx, sqlGetOldestPendingRecommendation, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	rec, err := pgx.CollectOneRow(row, pgx.RowToStructByName[Recommendation])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
 		return nil, err
 	}
 

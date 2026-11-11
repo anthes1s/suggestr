@@ -4,6 +4,7 @@ SELECT
   m.imdb_id,
   m.name,
   m.overview,
+  m.poster,
   m.rating AS imdb_rating,
   (
     SELECT ROUND(AVG(r.rating), 1)

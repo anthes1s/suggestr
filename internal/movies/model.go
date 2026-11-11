@@ -20,6 +20,7 @@ type Movie struct {
 	IMDBID         string    `json:"imdb_id" db:"imdb_id"`
 	Name           string    `json:"name" db:"name"`
 	Overview       string    `json:"overview" db:"overview"`
+	Poster         string    `json:"poster" db:"poster"`
 	IMDBRating     float32   `json:"imdb_rating" db:"imdb_rating"`
 	SuggestrRating *float32  `json:"suggestr_rating" db:"suggestr_rating"`
 	CreatedAt      time.Time `json:"created_at" db:"created_at"`
@@ -33,6 +34,7 @@ type MovieWithGenres struct {
 	Name           string    `json:"name" db:"name"`
 	Genres         []Genre   `json:"genres" db:"genres"`
 	Overview       string    `json:"overview" db:"overview"`
+	Poster         string    `json:"poster" db:"poster"`
 	IMDBRating     float32   `json:"imdb_rating" db:"imdb_rating"`
 	SuggestrRating *float32  `json:"suggestr_rating" db:"suggestr_rating"`
 	CreatedAt      time.Time `json:"created_at" db:"created_at"`
