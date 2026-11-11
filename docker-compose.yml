@@ -55,11 +55,11 @@ services:
       - "5432:5432"
     volumes:
       - psql:/var/lib/postgresql
-      - ./internal/database/postgres.dump:/seed/postgres.dump:ro
-    configs:
-      - source: restore_dump
-        target: /docker-entrypoint-initdb.d/10-restore.sh
-        mode: 0755
+#      - ./internal/database/postgres.dump:/seed/postgres.dump:ro
+#    configs:
+#      - source: restore_dump
+#        target: /docker-entrypoint-initdb.d/10-restore.sh
+#        mode: 0755
     networks:
       - suggestr-net
 
@@ -113,8 +113,8 @@ services:
     ports:
       - "6333:6333" # REST
       - "6334:6334" # gRPC
-    volumes:
-      - ./internal/database/qdrant.snapshot:/snapshots/qdrant.snapshot:ro
+#    volumes:
+#      - ./internal/database/qdrant.snapshot:/snapshots/qdrant.snapshot:ro
     healthcheck:
       test:
         - CMD-SHELL
@@ -156,7 +156,6 @@ services:
       start_period: 60s
     networks:
       - suggestr-net
-
 
   kafka-ui:
     container_name: kafka-ui

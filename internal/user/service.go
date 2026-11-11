@@ -75,7 +75,7 @@ func (s *Service) UpdateMovieStatus(ctx context.Context, userID string, movieID 
 	return updated, nil
 }
 
-func (s *Service) GetRecommendation(ctx context.Context, userID string) (*movies.Movie, error) {
+func (s *Service) GetRecommendation(ctx context.Context, userID string) (*Recommendation, error) {
 	saved, err := s.Repository.GetUserMovies(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -94,28 +94,36 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*movies
 		return pending, nil
 	}
 
+	recs, err := s.Repository.GetRecommendations(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
 	liked := make([]string, 0, len(saved))
 	for _, v := range saved {
-		if *v.UserRating > 5 && v.UserRating != nil {
+		if v.UserRating != nil && *v.UserRating > 5 {
 			liked = append(liked, v.MovieID)
 		}
 	}
 
 	disliked := make([]string, 0, len(saved))
 	for _, v := range saved {
-		if *v.UserRating < 5 && v.UserRating != nil {
+		if v.UserRating != nil && *v.UserRating < 5 {
 			disliked = append(disliked, v.MovieID)
 		}
 	}
 
-	recs, err := s.Repository.GetRecommendations(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
+	recommended := make([]string, 0, len(recs))
+	for _, v := range recs {
+		recommended = append(recommended, v.MovieID)
 
-	recommended := make([]string, len(recs))
-	for i, v := range recs {
-		recommended[i] = v.MovieID
+		if v.Status == string(statusAccepted) {
+			liked = append(liked, v.MovieID)
+		}
+
+		if v.Status == string(statusRejected) {
+			disliked = append(disliked, v.MovieID)
+		}
 	}
 
 	p, err := s.Qdrant.RecommendMovie(ctx, liked, disliked, recommended)
@@ -128,11 +136,12 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*movies
 		return nil, err
 	}
 
-	if _, err := s.Repository.CreateRecommendation(ctx, userID, movie.ID); err != nil {
+	r, err := s.Repository.CreateRecommendation(ctx, userID, movie.ID)
+	if err != nil {
 		return nil, err
 	}
 
-	return movie, nil
+	return r, nil
 }
 
 func (s *Service) UpdateRecommendationStatus(ctx context.Context, recommendationID string, status RecommendationStatus) (*Recommendation, error) {
@@ -144,20 +153,11 @@ func (s *Service) UpdateRecommendationStatus(ctx context.Context, recommendation
 	return rec, nil
 }
 
-func (s *Service) getPendingRecommendation(ctx context.Context, userID string) (*movies.Movie, error) {
-	oldestRecommendation, err := s.Repository.GetOldestPendingRecommendation(ctx, userID)
+func (s *Service) getPendingRecommendation(ctx context.Context, userID string) (*Recommendation, error) {
+	rec, err := s.Repository.GetOldestPendingRecommendation(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	if oldestRecommendation != nil {
-		movie, err := s.MoviesService.Repository.GetByID(ctx, oldestRecommendation.MovieID)
-		if err != nil {
-			return nil, err
-		}
-
-		return movie, nil
-	}
-
-	return nil, nil
+	return rec, nil
 }
