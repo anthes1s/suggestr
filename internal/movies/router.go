@@ -64,6 +64,7 @@ func (r *Router) Register() error {
 type idExportLine struct {
 	ID         int     `json:"id"`
 	Popularity float64 `json:"popularity"`
+	Adult      bool    `json:"adult"`
 }
 
 func (r *Router) FileSeed(ctx context.Context, path string) error {
@@ -213,6 +214,10 @@ func loadIDs(path string) ([]int, error) {
 		var entry idExportLine
 		if err := json.Unmarshal(line, &entry); err != nil {
 			return nil, fmt.Errorf("line %d: parse: %w", lineNum, err)
+		}
+
+		if entry.Adult {
+			continue
 		}
 
 		entries = append(entries, entry)

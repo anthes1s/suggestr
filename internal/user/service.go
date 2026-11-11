@@ -116,14 +116,6 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*Recomm
 	recommended := make([]string, 0, len(recs))
 	for _, v := range recs {
 		recommended = append(recommended, v.MovieID)
-
-		if v.Status == string(statusAccepted) {
-			liked = append(liked, v.MovieID)
-		}
-
-		if v.Status == string(statusRejected) {
-			disliked = append(disliked, v.MovieID)
-		}
 	}
 
 	p, err := s.Qdrant.RecommendMovie(ctx, liked, disliked, recommended)

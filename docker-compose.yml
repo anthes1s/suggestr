@@ -30,6 +30,8 @@ services:
         condition: service_healthy
     env_file:
       - .env
+    volumes:
+      - ./internal/database/movie_ids_11_10_2026.json:/app/movies.json:ro
     ports:
       - "8080:8080"
     networks:
@@ -55,7 +57,7 @@ services:
       - "5432:5432"
     volumes:
       - psql:/var/lib/postgresql
-#      - ./internal/database/postgres.dump:/seed/postgres.dump:ro
+      - ./internal/database/postgres.dump:/seed/postgres.dump:ro
 #    configs:
 #      - source: restore_dump
 #        target: /docker-entrypoint-initdb.d/10-restore.sh
@@ -103,11 +105,11 @@ services:
   qdrant:
     container_name: qdrant
     image: qdrant/qdrant:v1.20
-    command:
-      - ./qdrant
-      - --snapshot
-      - /snapshots/qdrant.snapshot:movie
-      - --force-snapshot
+#    command:
+#      - ./qdrant
+#      - --snapshot
+#      - /snapshots/qdrant.snapshot:movie
+#      - --force-snapshot
     environment:
       QDRANT__SERVICE__API__KEY: suggestr
     ports:
