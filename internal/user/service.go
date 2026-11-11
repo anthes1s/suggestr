@@ -87,7 +87,7 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*Recomm
 
 	pending, err := s.getPendingRecommendation(ctx, userID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get pending recommendations: %v", err)
 	}
 
 	if pending != nil {
@@ -96,7 +96,7 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*Recomm
 
 	recs, err := s.Repository.GetRecommendations(ctx, userID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get all recommendations: %v", err)
 	}
 
 	liked := make([]string, 0, len(saved))
@@ -120,17 +120,17 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*Recomm
 
 	p, err := s.Qdrant.RecommendMovie(ctx, liked, disliked, recommended)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to recommend a movie via qdrant: %v", err)
 	}
 
 	movie, err := s.MoviesService.Repository.GetByID(ctx, p.Id.GetUuid())
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get a movie by ID: %v", err)
 	}
 
 	r, err := s.Repository.CreateRecommendation(ctx, userID, movie.ID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to create a recommendation: %v", err)
 	}
 
 	return r, nil

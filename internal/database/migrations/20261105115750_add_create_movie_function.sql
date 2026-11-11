@@ -7,6 +7,7 @@ DECLARE
   v_movie_id UUID;
   v_inserted BOOLEAN;
   v_genres   JSONB := COALESCE(NEW.raw->'genres', '[]'::jsonb);
+  v_keywords JSONB := COALESCE(NEW.raw->'keywords'->'keywords', '[]'::jsonb);
 BEGIN
   INSERT INTO genre (tmdb_id, name)
   SELECT g->>'id', g->>'name'
@@ -46,6 +47,19 @@ BEGIN
   JOIN genre ge ON ge.tmdb_id = g->>'id'
   ON CONFLICT (movie_id, genre_id) DO NOTHING;
 
+  IF NEW.raw ? 'keywords' THEN
+    DELETE FROM keyword
+    WHERE movie_id = v_movie_id
+      AND text NOT IN (
+        SELECT k->>'name' FROM jsonb_array_elements(v_keywords) AS k
+      );
+
+    INSERT INTO keyword (movie_id, text)
+    SELECT v_movie_id, k->>'name'
+    FROM jsonb_array_elements(v_keywords) AS k
+    ON CONFLICT (movie_id, text) DO NOTHING;
+  END IF;
+
   -- movie.created is emitted only when the movie row was actually inserted;
   -- re-seeding / updating raw goes through DO UPDATE and emits nothing.
   IF v_inserted THEN
@@ -65,6 +79,17 @@ BEGIN
            FROM junction_movie_to_genre j
            JOIN genre ge ON ge.id = j.genre_id
            WHERE j.movie_id = m.id),
+          '[]'::jsonb
+        ),
+        'keywords',
+        COALESCE(
+          (SELECT jsonb_agg(
+            jsonb_build_object(
+              'id', kw.id, 'text', kw.text
+             ) ORDER BY kw.text
+            )
+           FROM keyword kw
+           WHERE kw.movie_id = m.id),
           '[]'::jsonb
         )
       )

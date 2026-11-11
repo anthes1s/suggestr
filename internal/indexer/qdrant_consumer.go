@@ -29,7 +29,7 @@ func NewQdrantMovieConsumer(q *qdrant.Qdrant, kc *kafka.Config) (*QdrantMovieCon
 
 func (qc *QdrantMovieConsumer) Run(ctx context.Context) {
 	if slices.Contains(qc.Kafka.Config.Topics, kafka.TopicMovie) {
-		resChannel, errChannel := kafka.Consume[movies.MovieWithGenres](ctx, qc.Kafka)
+		resChannel, errChannel := kafka.Consume[movies.Movie](ctx, qc.Kafka)
 		for resChannel != nil || errChannel != nil {
 			select {
 			case res, ok := <-resChannel:

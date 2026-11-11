@@ -113,7 +113,7 @@ func (q *Qdrant) RecommendMovie(ctx context.Context, liked []string, disliked []
 	return pts[0], nil
 }
 
-func (q *Qdrant) UpsertMovie(ctx context.Context, movie *movies.MovieWithGenres) error {
+func (q *Qdrant) UpsertMovie(ctx context.Context, movie *movies.Movie) error {
 	p, err := q.client.Get(ctx, &qdr.GetPoints{
 		CollectionName: "movie",
 		Ids: []*qdr.PointId{
@@ -134,6 +134,7 @@ func (q *Qdrant) UpsertMovie(ctx context.Context, movie *movies.MovieWithGenres)
 
 	f32vector := toFloat32(vector)
 	genres := movies.FlatGenres(movie.Genres)
+	keywords := movies.FlatKeywords(movie.Keywords)
 
 	if _, err := q.client.Upsert(ctx, &qdr.UpsertPoints{
 		CollectionName: "movie",
@@ -145,6 +146,7 @@ func (q *Qdrant) UpsertMovie(ctx context.Context, movie *movies.MovieWithGenres)
 					"name":     movie.Name,
 					"genres":   genres,
 					"overview": movie.Overview,
+					"keywords": keywords,
 				}),
 			},
 		},

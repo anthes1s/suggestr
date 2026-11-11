@@ -118,7 +118,7 @@ func (t *TMDB) GetPopularMoviesIDs(ctx context.Context, page int) (*struct {
 }
 
 func (t *TMDB) GetMovie(ctx context.Context, tmdbID string) (*RawPayload, error) {
-	url := fmt.Sprintf("%s/movie/%s", tmdbBaseURL, tmdbID)
+	url := fmt.Sprintf("%s/movie/%s?append_to_response=keywords&language=en-US", tmdbBaseURL, tmdbID)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {

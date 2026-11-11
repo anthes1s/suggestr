@@ -146,6 +146,7 @@ func run() error {
 	}
 
 	go runConsumers(qdr)
+	go runSeeders(context.Background(), mov)
 
 	if err := server.Run(); err != nil {
 		return fmt.Errorf("failed to launch server: %v", err)
@@ -166,4 +167,12 @@ func runConsumers(q *qdrant.Qdrant) {
 	}
 
 	qdrMovieConsumer.Run(context.Background())
+}
+
+func runSeeders(ctx context.Context, r *movies.Router) {
+	log.Println("started seeding")
+	if err := r.FileSeed(ctx, "/app/movies.json"); err != nil {
+		log.Printf("error occurred during seeding: %v", err)
+		return
+	}
 }

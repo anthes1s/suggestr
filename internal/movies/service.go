@@ -28,3 +28,12 @@ func FlatGenres(input []Genre) []string {
 
 	return output
 }
+
+func FlatKeywords(input []Keyword) []string {
+	output := make([]string, len(input))
+	for i, v := range input {
+		output[i] = v.Text
+	}
+
+	return output
+}

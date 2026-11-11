@@ -57,7 +57,7 @@ services:
       - "5432:5432"
     volumes:
       - psql:/var/lib/postgresql
-      - ./internal/database/postgres.dump:/seed/postgres.dump:ro
+      - ./internal/database/postgres.dump:/seed/postgres.dump
     configs:
       - source: restore_dump
         target: /docker-entrypoint-initdb.d/10-restore.sh
@@ -116,7 +116,7 @@ services:
       - "6333:6333" # REST
       - "6334:6334" # gRPC
     volumes:
-      - ./internal/database/qdrant.snapshot:/snapshots/qdrant.snapshot:ro
+      - ./internal/database/qdrant.snapshot:/snapshots/qdrant.snapshot
     healthcheck:
       test:
         - CMD-SHELL
@@ -235,7 +235,7 @@ configs:
     content: |
       #!/bin/sh
       set -e
-      pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --no-owner --exit-on-error /seed/postgres.dump
+      pg_restore -U admin -d suggestr --no-owner --exit-on-error /seed/postgres.dump
 
 networks:
   suggestr-net:

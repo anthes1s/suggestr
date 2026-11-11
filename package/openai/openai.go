@@ -30,14 +30,16 @@ func New(cfg *Config) (*OpenAI, error) {
 	}, nil
 }
 
-func (oai *OpenAI) CreateMovieEmbedding(ctx context.Context, movie *movies.MovieWithGenres) ([]float64, error) {
+func (oai *OpenAI) CreateMovieEmbedding(ctx context.Context, movie *movies.Movie) ([]float64, error) {
 	genres := movies.FlatGenres(movie.Genres)
+	keywords := movies.FlatKeywords(movie.Keywords)
 
 	sentence := fmt.Sprintf(
-		"%s. Genres: %s. Overview: %s.",
+		"%s. Genres: %s. Overview: %s. Keywords: %s",
 		movie.Name,
 		strings.Join(genres, ", "),
 		movie.Overview,
+		strings.Join(keywords, ", "),
 	)
 
 	r, err := oai.client.Embeddings.New(

@@ -155,6 +155,10 @@ func (r *Repository) GetRecommendations(ctx context.Context, userID string) ([]R
 
 	recs, err := pgx.CollectRows(rows, pgx.RowToStructByName[Recommendation])
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+
 		return nil, err
 	}
 
