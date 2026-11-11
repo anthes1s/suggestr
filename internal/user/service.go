@@ -99,8 +99,17 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*movies
 		}
 	}
 
-	// TODO: Create a recommendation table and replace []string{} with list of IDs of movies that were already recommended
-	p, err := s.Qdrant.RecommendMovie(ctx, liked, disliked, []string{})
+	recs, err := s.Repository.GetRecommendations(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	recommended := make([]string, len(recs))
+	for i, v := range recs {
+		recommended[i] = v.MovieID
+	}
+
+	p, err := s.Qdrant.RecommendMovie(ctx, liked, disliked, recommended)
 	if err != nil {
 		return nil, err
 	}
@@ -110,5 +119,24 @@ func (s *Service) GetRecommendation(ctx context.Context, userID string) (*movies
 		return nil, err
 	}
 
+	if _, err := s.Repository.CreateRecommendation(ctx, userID, movie.ID); err != nil {
+		return nil, err
+	}
+
 	return movie, nil
+}
+
+func (s *Service) UpdateRecommendationStatus(ctx context.Context, recommendationID string, status RecommendationStatus) (*Recommendation, error) {
+	rec, err := s.Repository.UpdateRecommendationStatus(ctx, recommendationID, status)
+	if err != nil {
+		return nil, err
+	}
+
+	if status == statusWatched {
+		if err := s.Repository.AddMovie(ctx, rec.UserID, rec.MovieID); err != nil {
+			return nil, err
+		}
+	}
+
+	return rec, err
 }

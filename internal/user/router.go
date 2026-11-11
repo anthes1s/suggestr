@@ -52,6 +52,7 @@ func New(rg *gin.RouterGroup, db *database.Database, cache *cache.Cache, s *s3.S
 func (r *Router) Register() error {
 	r.Group.Use(r.Middleware...)
 
+	r.Group.PATCH("/recommendation/:id", r.Handler.HandleRecommendation)
 	r.Group.GET("/recommendation", r.Handler.GetRecommendation)
 	r.Group.GET("/profile", r.Handler.GetUserProfile)
 	r.Group.PATCH("/profile", r.Handler.EditProfile)

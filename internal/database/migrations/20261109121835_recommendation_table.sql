@@ -1,5 +1,5 @@
 -- +goose Up
-CREATE TYPE RECOMMENDATION_STATUS AS ENUM('pending', 'skipped', 'added');
+CREATE TYPE RECOMMENDATION_STATUS AS ENUM('pending', 'accepted', 'rejected');
 
 CREATE TABLE recommendation (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

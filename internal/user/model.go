@@ -25,3 +25,20 @@ type SavedMovie struct {
 	WatchedAt  *time.Time         `json:"watched_at" db:"watched_at"`
 	CreatedAt  time.Time          `json:"created_at" db:"created_at"`
 }
+
+type Recommendation struct {
+	ID        string `json:"id" db:"id"`
+	UserID    string `json:"user_id" db:"user_id"`
+	MovieID   string `json:"movie_id" db:"movie_id"`
+	Status    string `json:"status" db:"status"`
+	CreatedAt string `json:"created_at" db:"created_at"`
+	UpdatedAt string `json:"updated_at" db:"updated_at"`
+}
+
+const (
+	statusWatched  RecommendationStatus = "watched"
+	statusAccepted RecommendationStatus = "accepted"
+	statusRejected RecommendationStatus = "rejected"
+)
+
+type RecommendationStatus string
