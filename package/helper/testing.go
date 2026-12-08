@@ -3,6 +3,7 @@ package helper
 import (
 	"context"
 	"fmt"
+	"os"
 	"testing"
 	"time"
 
@@ -13,8 +14,11 @@ import (
 	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
+	oai "github.com/anthes1s/suggestr/package/openai"
+	"github.com/anthes1s/suggestr/package/qdrant"
 	"github.com/anthes1s/suggestr/package/s3"
 	"github.com/anthes1s/suggestr/package/server"
+	"github.com/anthes1s/suggestr/package/tmdb"
 )
 
 func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
@@ -93,7 +97,30 @@ func InitInfra(ctx context.Context, t testing.TB) *Infrastructure {
 		}
 	})
 
+	tmdb, err := tmdb.New(nil)
+	if err != nil {
+		t.Fatalf("error occurred while initializing tmdb: %v", err)
+	}
+
+	oai, err := oai.New(&oai.Config{
+		APIKey: os.Getenv("OPENAI_API_KEY"),
+	})
+	if err != nil {
+		t.Fatalf("error occurred while initializing openai: %v", err)
+	}
+
+	qdrant, err := qdrant.New(ctx, oai, &qdrant.Config{
+		Host:   os.Getenv("QDRANT_HOST"),
+		Port:   os.Getenv("QDRANT_PORT"),
+		APIKey: os.Getenv("QDRANT_API_KEY"),
+		Collections: []qdrant.Collection{
+			{Name: "movie", Distance: qdrant.Cosine, VectorSize: 1536},
+		},
+	})
+
 	return &Infrastructure{
+		TMDB:     tmdb,
+		Qdrant:   qdrant,
 		Server:   server,
 		Database: db,
 		Hasher:   hasher,

@@ -31,7 +31,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ./internal/database/movie_ids_11_10_2026.json:/app/movies.json:ro
+      - ./internal/database/movie_ids_12_07_2026.json:/app/movies.json:ro
     ports:
       - "8080:8080"
     networks:
@@ -57,11 +57,11 @@ services:
       - "5432:5432"
     volumes:
       - psql:/var/lib/postgresql
-      - ./internal/database/postgres.dump:/seed/postgres.dump
-    configs:
-      - source: restore_dump
-        target: /docker-entrypoint-initdb.d/10-restore.sh
-        mode: 0755
+#      - ./internal/database/postgres.dump:/seed/postgres.dump
+#    configs:
+#      - source: restore_dump
+#        target: /docker-entrypoint-initdb.d/10-restore.sh
+#        mode: 0755
     networks:
       - suggestr-net
 
@@ -105,18 +105,18 @@ services:
   qdrant:
     container_name: qdrant
     image: qdrant/qdrant:v1.20
-    command:
-      - ./qdrant
-      - --snapshot
-      - /snapshots/qdrant.snapshot:movie
-      - --force-snapshot
+#    command:
+#      - ./qdrant
+#      - --snapshot
+#      - /snapshots/qdrant.snapshot:movie
+#      - --force-snapshot
     environment:
       QDRANT__SERVICE__API__KEY: suggestr
     ports:
       - "6333:6333" # REST
       - "6334:6334" # gRPC
-    volumes:
-      - ./internal/database/qdrant.snapshot:/snapshots/qdrant.snapshot
+#    volumes:
+#      - ./internal/database/qdrant.snapshot:/snapshots/qdrant.snapshot
     healthcheck:
       test:
         - CMD-SHELL
