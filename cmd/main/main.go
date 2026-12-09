@@ -10,13 +10,11 @@ import (
 
 	"github.com/anthes1s/suggestr/internal/auth"
 	"github.com/anthes1s/suggestr/internal/database"
-	"github.com/anthes1s/suggestr/internal/indexer"
 	"github.com/anthes1s/suggestr/internal/movies"
 	"github.com/anthes1s/suggestr/internal/reviews"
 	"github.com/anthes1s/suggestr/internal/user"
 	"github.com/anthes1s/suggestr/package/cache"
 	"github.com/anthes1s/suggestr/package/hasher"
-	"github.com/anthes1s/suggestr/package/kafka"
 	oai "github.com/anthes1s/suggestr/package/openai"
 	"github.com/anthes1s/suggestr/package/qdrant"
 	"github.com/anthes1s/suggestr/package/s3"
@@ -145,24 +143,9 @@ func run() error {
 		return fmt.Errorf("failed to run migrations: %v", err)
 	}
 
-	go runConsumers(qdr)
-
 	if err := server.Run(); err != nil {
 		return fmt.Errorf("failed to launch server: %v", err)
 	}
 
 	return nil
-}
-
-func runConsumers(q *qdrant.Qdrant) {
-	qdrMovieConsumer, err := indexer.NewQdrantMovieConsumer(q, &kafka.Config{
-		Hosts:  []string{os.Getenv("KAFKA_URL")},
-		Topics: []string{kafka.TopicMovie},
-		Group:  "movie.qdrant",
-	})
-	if err != nil {
-		panic(fmt.Errorf("failed to launch kafka movie topic client: %v", err))
-	}
-
-	qdrMovieConsumer.Run(context.Background())
 }

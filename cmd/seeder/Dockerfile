@@ -7,7 +7,7 @@ COPY . .
 RUN command
 
 RUN go mod download
-RUN go build -o /app/build/main /app/cmd/main/main.go
+RUN go build -o /app/build/main /app/cmd/seeder/main.go
 
 FROM golang:alpine AS run
 
