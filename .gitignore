@@ -5,3 +5,6 @@
 internal/database/postgres.dump
 internal/database/qdrant.snapshot
 internal/database/movie_ids_*.json
+
+# VSC
+.vscode

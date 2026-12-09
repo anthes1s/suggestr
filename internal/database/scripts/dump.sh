@@ -6,8 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PG_OUT_FILE="${SCRIPT_DIR}/../postgres.dump"
 QDRANT_OUT_FILE="${SCRIPT_DIR}/../qdrant.snapshot"
 
-CONTAINER="${PG_CONTAINER:-postgres}"
-REMOTE_FILE="/tmp/postgres.dump"
+CONTAINER="${PG_CONTAINER:-suggestr_be-postgres-1}"
+REMOTE_FILE="/tmp/postgres_${RANDOM}_$$.dump"
 
 QDRANT_URL="${QDRANT_URL:-http://localhost:6333}"
 QDRANT_COLLECTION="${QDRANT_COLLECTION:-movie}"
@@ -28,7 +28,6 @@ cleanup() {
   if [ -n "${PG_TMP_FILE}" ]; then rm -f "${PG_TMP_FILE}"; fi
   if [ -n "${QDRANT_TMP_FILE}" ]; then rm -f "${QDRANT_TMP_FILE}"; fi
   docker exec "${CONTAINER}" rm -f "${REMOTE_FILE}" >/dev/null 2>&1 || true
-  # remove the snapshot from the Qdrant server so they don't pile up
   if [ -n "${SNAPSHOT_NAME}" ]; then
     qdrant_curl -X DELETE \
       "${QDRANT_URL}/collections/${QDRANT_COLLECTION}/snapshots/${SNAPSHOT_NAME}" \
@@ -37,24 +36,38 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Always overwrite the destination with a plain file.
-# If the destination is a directory (Docker creates one when a bind-mounted
-# file is missing on the host), remove it first. Otherwise `mv` would move
-# the file *into* the directory instead of replacing it.
+is_mountpoint() {
+  local target="$1"
+  if command -v mountpoint >/dev/null 2>&1; then
+    mountpoint -q "${target}" 2>/dev/null
+  else
+    grep -qs " ${target} " /proc/mounts
+  fi
+}
+
 install_file() {
   local src="$1" dst="$2"
+  local dst_dir
+  dst_dir="$(dirname "${dst}")"
+  mkdir -p "${dst_dir}"
+
   if [ -d "${dst}" ]; then
+    if is_mountpoint "${dst}"; then
+      echo "Error: ${dst} is a directory and an active mountpoint. Stop the container using it first." >&2
+      return 1
+    fi
     echo "Replacing directory ${dst} with a file" >&2
     rm -rf "${dst}"
   fi
-  chmod 644 "${src}" # mktemp creates 0600; the containers need to read these
+
+  chmod 644 "${src}"
   mv -f "${src}" "${dst}"
 }
 
+mkdir -p "$(dirname "${PG_OUT_FILE}")" "$(dirname "${QDRANT_OUT_FILE}")"
 PG_TMP_FILE="$(mktemp "${PG_OUT_FILE}.XXXXXX")"
 QDRANT_TMP_FILE="$(mktemp "${QDRANT_OUT_FILE}.XXXXXX")"
 
-# 1. Postgres
 docker exec \
   -e REMOTE_FILE="${REMOTE_FILE}" \
   -e DUMP_USER="${PG_USER:-}" \
@@ -70,7 +83,6 @@ docker exec \
   '
 docker cp "${CONTAINER}:${REMOTE_FILE}" "${PG_TMP_FILE}"
 
-# 2. Qdrant: create a snapshot, then download it
 echo "Creating Qdrant snapshot of '${QDRANT_COLLECTION}'..."
 SNAPSHOT_NAME="$(
   qdrant_curl -X POST "${QDRANT_URL}/collections/${QDRANT_COLLECTION}/snapshots" \
@@ -85,7 +97,6 @@ fi
 qdrant_curl -o "${QDRANT_TMP_FILE}" \
   "${QDRANT_URL}/collections/${QDRANT_COLLECTION}/snapshots/${SNAPSHOT_NAME}"
 
-# 3. Move both into place only after both succeeded
 install_file "${PG_TMP_FILE}" "${PG_OUT_FILE}"
 install_file "${QDRANT_TMP_FILE}" "${QDRANT_OUT_FILE}"
 
