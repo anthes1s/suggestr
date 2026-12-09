@@ -108,7 +108,7 @@ func run() error {
 		Port:   os.Getenv("QDRANT_PORT"),
 		APIKey: os.Getenv("QDRANT_API_KEY"),
 		Collections: []qdrant.Collection{
-			{Name: "movie", VectorSize: 1536, Distance: qdrant.Cosine},
+			{Name: qdrant.CollectionMovie, VectorSize: 1536, Distance: qdrant.Cosine},
 		},
 	})
 	if err != nil {

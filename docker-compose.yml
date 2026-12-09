@@ -1,6 +1,26 @@
 services: 
+  qdrant_consumer:
+    build:
+      context: .
+      dockerfile: ./cmd/qdrant/Dockerfile
+    env_file:
+      - .env
+    environment:
+      KAFKA_URL: kafka:9092
+      GIN_MODE: debug
+      QDRANT_HOST: qdrant
+      QDRANT_PORT: 6334
+      QDRANT_API_KEY: suggestr
+      DATABASE_URL: postgresql://admin:suggestr@postges:5432/suggestr
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - suggestr-net
+
   backend:
-    container_name: backend
     build:
       context: .
       dockerfile: ./cmd/main/Dockerfile
@@ -38,7 +58,6 @@ services:
       - suggestr-net
 
   postgres:
-    container_name: postgres
     image: postgres:18-alpine
     command: ["postgres", "-c", "wal_level=logical"]
     environment:
@@ -66,7 +85,6 @@ services:
       - suggestr-net
 
   valkey:
-    container_name: valkey
     image: valkey/valkey:9-alpine
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
@@ -80,7 +98,6 @@ services:
       - suggestr-net
 
   rustfs:
-    container_name: rustfs
     image: rustfs/rustfs:1.0.4-glibc
     environment:
       RUSTFS_ROOT_USER: admin
@@ -103,7 +120,6 @@ services:
       - suggestr-net
 
   qdrant:
-    container_name: qdrant
     image: qdrant/qdrant:v1.20
     command:
       - ./qdrant
@@ -132,7 +148,6 @@ services:
       - suggestr-net
 
   kafka:
-    container_name: kafka
     image: apache/kafka:4.4.0
     environment:
       KAFKA_NODE_ID: 1
@@ -160,7 +175,6 @@ services:
       - suggestr-net
 
   kafka-ui:
-    container_name: kafka-ui
     image: kafbat/kafka-ui:latest
     restart: always
     depends_on:
@@ -175,7 +189,6 @@ services:
       - suggestr-net
 
   debezium:
-    container_name: debezium
     image: quay.io/debezium/connect:3.8
     depends_on:
       kafka:
