@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"time"
 )
 
 const (
@@ -52,6 +53,12 @@ type DiscoverResults struct {
 }
 
 func New(c *http.Client) (*TMDB, error) {
+	if c == nil {
+		c = &http.Client{
+			Timeout: 5 * time.Second,
+		}
+	}
+
 	return &TMDB{
 		client: c,
 	}, nil

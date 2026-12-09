@@ -88,7 +88,7 @@ func (q *Qdrant) RecommendMovie(ctx context.Context, liked []string, disliked []
 	}
 
 	pts, err := q.client.Query(ctx, &qdr.QueryPoints{
-		CollectionName: "movie",
+		CollectionName: CollectionMovie,
 		Query: qdr.NewQueryRecommend(&qdr.RecommendInput{
 			Positive: positives,
 			Negative: negatives,
