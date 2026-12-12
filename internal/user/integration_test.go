@@ -35,12 +35,7 @@ func TestUser(t *testing.T) {
 
 	infra := helper.InitInfra(ctx, t)
 
-	movieRouter, err := mov.New(infra.Server.RootGroup, infra.Database, infra.TMDB, infra.Cache)
-	if err != nil {
-		t.Fatalf("error occurred while initializing movies module: %v", err)
-	}
-
-	router, err := user.New(infra.Server.RootGroup, infra.Database, infra.Cache, infra.S3Client, movieRouter.Service, infra.Qdrant)
+	router, err := user.New(infra.Server.RootGroup, infra.Database, infra.Cache, infra.S3Client)
 	if err != nil {
 		t.Fatalf("error occurred while initializing user module: %v", err)
 	}

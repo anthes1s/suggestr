@@ -11,6 +11,7 @@ import (
 	"github.com/anthes1s/suggestr/internal/auth"
 	"github.com/anthes1s/suggestr/internal/database"
 	"github.com/anthes1s/suggestr/internal/movies"
+	"github.com/anthes1s/suggestr/internal/recommendation"
 	"github.com/anthes1s/suggestr/internal/reviews"
 	"github.com/anthes1s/suggestr/internal/user"
 	"github.com/anthes1s/suggestr/package/cache"
@@ -125,9 +126,14 @@ func run() error {
 		return fmt.Errorf("failed to initialize movies router: %v", err)
 	}
 
-	user, err := user.New(server.RootGroup, db, cache, s3client, mov.Service, qdr)
+	user, err := user.New(server.RootGroup, db, cache, s3client)
 	if err != nil {
 		return fmt.Errorf("failed to initialize user router: %v", err)
+	}
+
+	rec, err := recommendation.New(server.RootGroup, db, cache, mov.Service, user.Service, qdr)
+	if err != nil {
+		return fmt.Errorf("failed to initialize recommendation router: %v", err)
 	}
 
 	rev, err := reviews.New(server.RootGroup, db, cache)
@@ -135,7 +141,7 @@ func run() error {
 		return fmt.Errorf("failed to initialize reviews router: %v", err)
 	}
 
-	if err := server.RegisterRouters(auth, mov, user, rev); err != nil {
+	if err := server.RegisterRouters(auth, mov, user, rev, rec); err != nil {
 		return fmt.Errorf("failed to register routers: %v", err)
 	}
 
